@@ -12,6 +12,20 @@ use App\Models\User;
 /** Policy acknowledgements: HR publishes, employees confirm, HR sees who has not. */
 class PolicyApiTest extends ApiTestCase
 {
+    public function test_formatted_policy_text_is_preserved_when_read_and_acknowledged(): void
+    {
+        $body = json_encode(['format' => 'eljin-rich-text-v1', 'document' => ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Follow this policy', 'marks' => [['type' => 'bold']]]]],
+        ]]]);
+        $this->actingAs($this->makeUser('admin'));
+        $id = $this->postJson('/api/admin/policies', ['title' => 'Formatted policy', 'body' => $body, 'audience' => 'all', 'department_ids' => [], 'status' => 'published'])
+            ->assertCreated()->assertJsonPath('data.body', $body)->json('data.id');
+        $this->actingAs($this->makeUser('employee'));
+        $this->getJson("/api/policies/{$id}")->assertOk()->assertJsonPath('data.body', $body)->assertJsonPath('data.version', 1);
+        $this->postJson("/api/policies/{$id}/acknowledge", ['version' => 1, 'confirm' => true])
+            ->assertOk()->assertJsonPath('data.status', 'acknowledged')->assertJsonPath('data.body', $body);
+    }
+
     private function person(string $role = 'employee', ?Department $dept = null, array $user = []): User
     {
         static $n = 0;

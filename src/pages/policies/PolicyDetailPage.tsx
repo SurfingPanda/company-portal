@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { RichTextContent } from '@/components/common/RichTextContent'
+import { parseRichText } from '@/lib/richText'
 import { Link, useParams } from 'react-router-dom'
 import { CheckCircle2 } from 'lucide-react'
 import { StatusBadge } from '@/components/admin/StatusBadge'
@@ -23,6 +25,7 @@ export default function PolicyDetailPage() {
   const save = useMutation((policy: PolicyDetail) => acknowledgePolicy(policy.id, policy.version))
 
   const policy = done ?? data
+  const policyDocument = policy ? parseRichText(policy.body) : null
   const submit = async () => {
     if (!data || !confirmed) return
     const updated = await save.mutate(data)
@@ -58,7 +61,7 @@ export default function PolicyDetailPage() {
                 This policy was updated since you read version {policy.previously_acknowledged_version}. Please read it again.
               </p>
             )}
-            <div className="whitespace-pre-line border bg-white p-6 text-[0.9375rem] leading-relaxed">{policy.body}</div>
+            <div className="border bg-white p-6 text-[0.9375rem] leading-relaxed">{policyDocument ? <RichTextContent document={policyDocument} /> : <div className="whitespace-pre-line">{policy.body}</div>}</div>
           </article>
 
           <aside className="lg:col-span-1">

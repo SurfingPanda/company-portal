@@ -226,6 +226,12 @@ Implemented in `backend/` (`routes/api.php`, `app/Http/Controllers/Api`, `Reques
 | HR boundary | `GET /api/hr/services`, `GET /api/hr/employee-information`, `POST /api/hr/requests` | `hr.view` | services = HR request types; employee information is `null` + `meta.connected:false` until HR links a directory entry to the account; HR requests only |
 | Search | `GET /api/search?q=&type=&page=` | `portal.view` | announcements, documents, forms, benefits, resources, events, jobs; each type honours its own visibility rules |
 
+Announcement `content` remains a string (maximum 20,000 characters). The formatting editor stores a JSON envelope `{ "format": "eljin-rich-text-v1", "document": { "type": "doc", "content": [...] } }` in this field. The frontend recognizes this version, validates its node structure, and renders supported formatting as React elements without injecting HTML. Older plain-text announcements and their heading/list syntax continue to display normally. `npm run test:rich-text` checks serialization, readable text, and safe rendering.
+
+Document `description` supports the same rich-text envelope within its existing 2,000-character limit and remains optional. Document details render its formatting; lists and search previews show readable text. The create page uses the existing `/api/admin/document-categories` and `/api/admin/documents` endpoints and document-management permissions. It creates metadata records; file uploads remain unavailable.
+
+Policy `body` supports the rich-text envelope within its existing 60,000-character limit. The policy reader preserves formatting and still accepts legacy plain text. Creation requires a title and body; summary, effective date, and confirmation deadline are optional. Department-specific policies require at least one selected department in the form. The first version is 1, and existing versioned acknowledgement behavior is unchanged.
+
 ## Frontend status after Phase 26
 
 - **Migrated to the adapter pattern:** authentication (`adapters/auth.api.ts` maps `UserResource`), notifications and activity (`adapters/notifications.api.ts`).

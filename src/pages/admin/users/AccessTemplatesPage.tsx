@@ -8,7 +8,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useMutation } from '@/hooks/useMutation'
 import { deleteAccessTemplate, getAccessTemplates, saveAccessTemplate, type AccessTemplate } from '@/services/admin/adminApi'
 
-const trail = [{ label: 'Administration', href: '/admin/dashboard' }, { label: 'Access', href: '/admin/access' }, { label: 'Templates' }]
+const trail = [{ label: 'Home', href: '/' }, { label: 'Access', href: '/user-administration/access' }, { label: 'Templates' }]
 const EMPTY: AccessTemplate = { id: 0, name: '', description: '', permissions: [] }
 
 /** Create and edit the named sets of permissions that can be applied to people from the Access screen. */
@@ -101,7 +101,7 @@ export default function AccessTemplatesPage() {
           ))}
         </ul>
       )}
-      <p className="mt-4 text-sm"><Link to="/admin/access" className="text-primary underline-offset-2 hover:underline">Back to Access</Link></p>
+      <p className="mt-4 text-sm"><Link to="/user-administration/access" className="text-primary underline-offset-2 hover:underline">Back to Access</Link></p>
 
       <ConfirmDialog open={removing !== null} title={`Delete the ${removing?.name ?? ''} template?`} reversible={false} confirmLabel="Delete template" busy={remove.submitting} error={remove.error ?? undefined} onCancel={() => setRemoving(null)} onConfirm={() => void confirmRemove()}>
         <p>People who already received access from this template keep it. Only the shortcut is removed.</p>

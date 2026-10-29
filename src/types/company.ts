@@ -48,6 +48,32 @@ export interface LeadershipMember {
   status: ContentStatus
 }
 
+export interface LeadershipProfileInput {
+  directory_entry_id?: number | null
+  name: string
+  title: string
+  area: string | null
+  biography: string | null
+  sort_order: number
+  status?: 'draft' | 'published' | 'archived'
+}
+
+export interface LeadershipProfileRecord extends LeadershipProfileInput {
+  directory_entry?: LeadershipEmployeeChoice | null
+  id: number
+  status: 'draft' | 'published' | 'archived'
+  is_sample: boolean
+  updated_at?: string | null
+}
+
+export interface LeadershipEmployeeChoice {
+  id: number
+  employee_id: string
+  display_name: string
+  job_title: string | null
+  department: string | null
+}
+
 export interface Department {
   id: string
   name: string
@@ -94,3 +120,16 @@ export interface CompanyOverviewData {
   departments: Department[]
   locations: Location[]
 }
+export interface EditableCompanyInformation {
+  display_name: string | null
+  introduction_title: string | null
+  introduction: string | null
+  mission: string | null
+  vision: string | null
+  core_values: { title: string; description: string | null }[]
+  status: 'draft' | 'published' | 'archived'
+  published_at: string | null
+  updated_at?: string | null
+}
+
+export type CompanyInformationUpdate = Omit<EditableCompanyInformation, 'published_at' | 'updated_at' | 'status'> & { status?: EditableCompanyInformation['status'] }

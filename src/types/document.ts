@@ -7,6 +7,18 @@ export type DocumentAccessLevel = 'all' | 'department' | 'manager' | 'restricted
 
 export type DocumentSort = 'updated' | 'added' | 'az' | 'za'
 
+export interface CreateDocumentInput {
+  title: string
+  description: string | null
+  document_category_id: number
+  department: string | null
+  file_type: DocumentFileType
+  version: string | null
+  owner: string | null
+  access_level: DocumentAccessLevel
+  status: 'draft' | 'published'
+}
+
 /**
  * A document record. Shaped to match a future Laravel `documents` resource, including the
  * fields an admin module will need (status, access level, featured flag, owner, version).
@@ -15,6 +27,7 @@ export interface DocumentResource {
   id: string
   title: string
   description: string
+  descriptionDocument?: import('@tiptap/react').JSONContent
   category: DocumentCategory
   department: string
   fileType: DocumentFileType

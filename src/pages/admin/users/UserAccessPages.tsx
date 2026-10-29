@@ -5,6 +5,7 @@ import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { AdminTable, type AdminColumn } from '@/components/admin/AdminTable'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAuth } from '@/context/AuthContext'
 import { useAdminList } from '@/hooks/useAdminList'
 import { useAsync } from '@/hooks/useAsync'
 import { useMutation } from '@/hooks/useMutation'
@@ -12,21 +13,21 @@ import { roleLabel } from '@/auth/roles'
 import { getAccessTemplates, getUserAccess, getUsers, saveUserAccess, type UserAccess } from '@/services/admin/adminApi'
 import type { AdminUser } from '@/types/admin'
 
-const trail = [{ label: 'Administration', href: '/admin/dashboard' }, { label: 'Access' }]
+const trail = [{ label: 'Home', href: '/' }, { label: 'Module access' }]
 
 /** Pick a person to edit what they can do. */
 export function AccessListPage() {
   const list = useAdminList<AdminUser>(getUsers, [], { sort: 'employee_id', direction: 'asc' })
   const columns: AdminColumn<AdminUser>[] = [
-    { key: 'employee_id', header: 'Employee ID', sortKey: 'employee_id', render: (u) => <Link to={`/admin/access/${u.id}`} className="font-mono text-primary underline-offset-2 hover:underline">{u.employee_id}</Link> },
+    { key: 'employee_id', header: 'Employee ID', sortKey: 'employee_id', render: (u) => <Link to={`/user-administration/access/${u.id}`} className="font-mono text-primary underline-offset-2 hover:underline">{u.employee_id}</Link> },
     { key: 'name', header: 'Name', render: (u) => <span className="font-medium">{u.display_name}</span> },
     { key: 'email', header: 'Company email', render: (u) => u.email },
     { key: 'roles', header: 'Role', render: (u) => u.roles.map(roleLabel).join(', ') },
-    { key: 'actions', header: 'Actions', className: 'text-right', render: (u) => <Button asChild variant="outline" size="sm" className="bg-white"><Link to={`/admin/access/${u.id}`} aria-label={`Edit access for ${u.employee_id}`}>Edit access</Link></Button> },
+    { key: 'actions', header: 'Actions', className: 'text-right', render: (u) => <Button asChild variant="outline" size="sm" className="bg-white"><Link to={`/user-administration/access/${u.id}`} aria-label={`Edit access for ${u.employee_id}`}>Edit access</Link></Button> },
   ]
   return (
     <>
-      <AdminPageHeader title="Access" description="Choose an employee, tick what they are allowed to do (for example create policies or upload documents) and save." trail={trail} actions={<Button asChild variant="outline" className="bg-white"><Link to="/admin/access/templates">Access templates</Link></Button>} />
+      <AdminPageHeader title="Module access" description="Choose an employee, tick what they are allowed to do (for example create policies or upload documents) and save." trail={trail} actions={<Button asChild variant="outline" className="bg-white"><Link to="/user-administration/access/templates">Access templates</Link></Button>} />
       <AdminFilters search={list.search} searchLabel="Search employee ID or email" filters={[]} values={list.params} onChange={list.update} />
       <AdminTable
         caption="Employees"
@@ -56,7 +57,7 @@ function ApplyTemplate({ inherited, grantable, onApply }: { inherited: Set<strin
   return (
     <section aria-labelledby="tpl-apply-h" className="mb-4 border bg-white p-4">
       <h2 id="tpl-apply-h" className="font-serif text-base font-semibold text-primary">Apply a template</h2>
-      <p className="mt-1 text-xs text-muted-foreground">Templates are sets of access for a job function (HR Staff, IT Support, Recruiter&hellip;). The role stays the base; a template adds to what is already ticked. <Link to="/admin/access/templates" className="text-primary underline-offset-2 hover:underline">Edit templates</Link></p>
+      <p className="mt-1 text-xs text-muted-foreground">Templates are sets of access for a job function (HR Staff, IT Support, Recruiter&hellip;). The role stays the base; a template adds to what is already ticked. <Link to="/user-administration/access/templates" className="text-primary underline-offset-2 hover:underline">Edit templates</Link></p>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <div>
           <label htmlFor="tpl-select" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Template</label>
@@ -94,7 +95,7 @@ function CopyAccess({ targetId, grantable, inherited, onCopy }: { targetId: numb
     setError(undefined)
     try {
       const theirs = await getUserAccess(source.id)
-      const all = [...theirs.from_roles, ...theirs.granted]
+      const all = [...theirs.from_roles, ...(theirs.from_department ?? []), ...theirs.granted]
       onCopy(all.filter((p) => grantable.has(p) && !inherited.has(p)), source.employee_id)
       setTerm('')
       setResults([])
@@ -127,13 +128,16 @@ function CopyAccess({ targetId, grantable, inherited, onCopy }: { targetId: numb
 }
 
 function AccessEditor({ initial }: { initial: UserAccess }) {
+  const { user: me } = useAuth()
+  const isSelf = me?.employeeId === initial.user.employee_id
   const [access, setAccess] = useState(initial)
   const [checked, setChecked] = useState<Set<string>>(new Set(initial.granted))
   const [saved, setSaved] = useState(false)
   const [copiedFrom, setCopiedFrom] = useState<string>()
   const [appliedTemplate, setAppliedTemplate] = useState<string>()
   const save = useMutation((permissions: string[]) => saveUserAccess(access.user.id, permissions))
-  const fromRoles = new Set(access.from_roles)
+  const fromRoles = new Set([...access.from_roles, ...(access.from_department ?? [])])
+  const fromDepartment = new Set(access.from_department ?? [])
   const grantable = new Set(access.catalog.flatMap((g) => g.items.map((i) => i.permission)))
   const dirty = checked.size !== access.granted.length || access.granted.some((p) => !checked.has(p))
 
@@ -163,18 +167,19 @@ function AccessEditor({ initial }: { initial: UserAccess }) {
   return (
     <>
       <AdminPageHeader
-        title={`Access for ${access.user.employee_id}`}
+        title={`Module access for ${access.user.employee_id}`}
         description={`${access.user.email} · ${access.user.roles.map(roleLabel).join(', ')}`}
-        trail={[{ label: 'Administration', href: '/admin/dashboard' }, { label: 'Access', href: '/admin/access' }, { label: access.user.employee_id }]}
-        actions={<Button asChild variant="outline" className="bg-white"><Link to={`/admin/users/${access.user.id}`}>Account details</Link></Button>}
+        trail={[{ label: 'Home', href: '/' }, { label: 'Module access', href: '/user-administration/access' }, { label: access.user.employee_id }]}
+        actions={<Button asChild variant="outline" className="bg-white"><Link to={`/user-administration/${access.user.id}`}>Account details</Link></Button>}
       />
       {message && <p role="alert" className="mb-4 border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{message}</p>}
       {saved && <p role="status" className="mb-4 border border-emerald-700/40 bg-emerald-50 p-3 text-sm text-emerald-900">Access saved. It applies the next time the page loads for them.</p>}
-      <ApplyTemplate inherited={fromRoles} grantable={grantable} onApply={(permissions, name) => { setChecked((prev) => new Set([...prev, ...permissions])); setAppliedTemplate(name); setCopiedFrom(undefined); setSaved(false) }} />
+      {isSelf && <p role="note" className="mb-4 border border-dashed border-muted-foreground/40 p-3 text-sm text-muted-foreground">This is your own account. Your Administrator role includes access to the portal modules. Only another administrator can change your additional access.</p>}
+      {!isSelf && <ApplyTemplate inherited={fromRoles} grantable={grantable} onApply={(permissions, name) => { setChecked((prev) => new Set([...prev, ...permissions])); setAppliedTemplate(name); setCopiedFrom(undefined); setSaved(false) }} />}
       {appliedTemplate && <p role="status" className="mb-4 border border-amber-600/40 bg-amber-50 p-3 text-sm text-amber-900">The <strong>{appliedTemplate}</strong> template was added to the check boxes. Review them, then press Save access.</p>}
-      <CopyAccess targetId={access.user.id} grantable={grantable} inherited={fromRoles} onCopy={(permissions, from) => { setChecked(new Set(permissions)); setCopiedFrom(from); setAppliedTemplate(undefined); setSaved(false) }} />
+      {!isSelf && <CopyAccess targetId={access.user.id} grantable={grantable} inherited={fromRoles} onCopy={(permissions, from) => { setChecked(new Set(permissions)); setCopiedFrom(from); setAppliedTemplate(undefined); setSaved(false) }} />}
       {copiedFrom && <p role="status" className="mb-4 border border-amber-600/40 bg-amber-50 p-3 text-sm text-amber-900">Access copied from <strong>{copiedFrom}</strong>. Review the check boxes, then press Save access. It replaces what was ticked before.</p>}
-      <p className="mb-4 text-sm text-muted-foreground">Ticked items are given to this person on top of their role. Items marked &ldquo;from role&rdquo; are already included and are changed by changing the role. Administration powers (users, roles, settings, audit log) are not listed: they come only from the Administrator role.</p>
+      <p className="mb-4 text-sm text-muted-foreground">Ticked items add to the person's inherited access. Role access changes with their role; HR department access changes with their department in the employee record. Administration powers (users, roles, settings, audit log) come only from the Administrator role.</p>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {access.catalog.map((group) => (
@@ -186,10 +191,10 @@ function AccessEditor({ initial }: { initial: UserAccess }) {
                 const id = `perm-${item.permission}`
                 return (
                   <li key={item.permission} className="flex items-start gap-2 text-sm">
-                    <input id={id} type="checkbox" className="mt-1 size-4" checked={inherited || checked.has(item.permission)} disabled={inherited || save.submitting} onChange={() => toggle(item.permission)} />
+                    <input id={id} type="checkbox" className="mt-1 size-4" checked={inherited || checked.has(item.permission)} disabled={isSelf || inherited || save.submitting} onChange={() => toggle(item.permission)} />
                     <label htmlFor={id}>
                       <span className="font-medium">{item.label}</span>
-                      {inherited && <span className="ml-2 text-xs text-muted-foreground">from role</span>}
+                      {inherited && <span className="ml-2 text-xs text-muted-foreground">{fromDepartment.has(item.permission) && !access.from_roles.includes(item.permission) ? 'from HR department' : 'from role'}</span>}
                       {item.hint && <span className="block text-xs text-muted-foreground">{item.hint}</span>}
                     </label>
                   </li>
@@ -201,7 +206,7 @@ function AccessEditor({ initial }: { initial: UserAccess }) {
       </div>
 
       <div className="mt-6 flex gap-2">
-        <Button type="button" disabled={!dirty || save.submitting} onClick={() => void submit()}>{save.submitting ? 'Saving…' : 'Save access'}</Button>
+        <Button type="button" disabled={isSelf || !dirty || save.submitting} onClick={() => void submit()}>{save.submitting ? 'Saving…' : 'Save access'}</Button>
         <Button type="button" variant="outline" className="bg-white" disabled={!dirty || save.submitting} onClick={() => { setChecked(new Set(access.granted)); setSaved(false); setCopiedFrom(undefined); setAppliedTemplate(undefined) }}>Undo changes</Button>
       </div>
     </>

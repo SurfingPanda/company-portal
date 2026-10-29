@@ -101,7 +101,7 @@ export function AdminCrudFormPage({ config }: { config: CrudConfig }) {
 
   return (
     <>
-      <AdminPageHeader title={title} description={config.description} trail={[{ label: 'Administration', href: '/admin/dashboard' }, { label: config.title, href: config.route }, { label: title }]} />
+      <AdminPageHeader title={title} description={config.description} trail={[{ label: 'Home', href: '/' }, { label: config.title, href: config.route }, { label: title }]} />
       {editing && record.loading && !record.data ? (
         <Skeleton className="h-64 w-full" />
       ) : record.error ? (

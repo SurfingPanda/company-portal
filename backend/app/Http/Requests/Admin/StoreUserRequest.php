@@ -33,7 +33,7 @@ class StoreUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'employee_id' => ['required', 'string', 'regex:/^[A-Za-z0-9][A-Za-z0-9_\-]{2,31}$/', Rule::unique('users', 'employee_id')],
+            'employee_id' => ['required', 'string', 'regex:/\A[0-9]{4}\z/', Rule::unique('users', 'employee_id')],
             'email' => ['required', 'email:rfc', 'max:255', Rule::unique('users', 'email')],
             'role' => ['required', Rule::enum(RoleName::class)],
             'status' => ['required', Rule::enum(UserStatus::class)],
@@ -45,7 +45,7 @@ class StoreUserRequest extends FormRequest
         return [
             'employee_id.unique' => 'A portal account already exists for this employee ID.',
             'email.unique' => 'A portal account already uses this email address.',
-            'employee_id.regex' => 'Use 3 to 32 letters, numbers, hyphens or underscores.',
+            'employee_id.regex' => 'Use exactly 4 digits, for example 0001.',
         ];
     }
 }

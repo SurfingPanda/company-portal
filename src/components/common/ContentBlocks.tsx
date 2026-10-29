@@ -1,4 +1,5 @@
 import type { AnnouncementBlock } from '@/types/announcement'
+import { RichTextContent } from '@/components/common/RichTextContent'
 
 interface ContentBlocksProps {
   blocks: AnnouncementBlock[]
@@ -32,7 +33,7 @@ export function ContentBlocks({ blocks, ordered = false }: ContentBlocksProps) {
             </ListTag>
           )
         }
-        return <p key={index}>{block.text}</p>
+        return block.document ? <RichTextContent key={index} document={block.document} /> : <p key={index}>{block.text}</p>
       })}
     </div>
   )

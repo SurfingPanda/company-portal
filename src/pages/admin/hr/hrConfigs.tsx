@@ -52,7 +52,7 @@ export const directoryConfig: CrudConfig = {
     { key: 'account', label: 'Portal account', options: [{ value: 'linked', label: 'Linked' }, { value: 'unlinked', label: 'Not linked' }] },
   ],
   fields: [
-    { section: 'Identity', name: 'employee_id', label: 'Employee ID', kind: 'text', required: true, createOnly: true, maxLength: 32, help: 'The company employee ID. Chosen once; it cannot be changed.' },
+    { section: 'Identity', name: 'employee_id', label: 'Employee ID', kind: 'text', required: true, createOnly: true, maxLength: 4, help: 'Exactly 4 digits, for example 0001. Chosen once; it cannot be changed.' },
     { section: 'Identity', name: 'display_name', label: 'Directory display name', kind: 'text', required: true, maxLength: 120, help: 'The name shown to employees. It may differ from the legal name.' },
     { section: 'Job and organisation', name: 'job_title', label: 'Job title', kind: 'text', maxLength: 120, help: 'The employee\'s current position.' },
     { section: 'Job and organisation', name: 'department_id', label: 'Department', kind: 'select', options: [] },

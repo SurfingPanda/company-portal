@@ -4,11 +4,17 @@ import type { ApiResponse } from '@/types/api'
 import type { PaginatedResponse } from '@/types/employee'
 import type { Announcement, AnnouncementBlock, AnnouncementCategory, AnnouncementPriority, AnnouncementQuery } from '@/types/announcement'
 import { ANNOUNCEMENT_PAGE_SIZE } from '@/data/announcementCategories'
+import { parseRichText, richTextToText } from '@/lib/richText'
+import type { CreateAnnouncementInput } from '@/types/announcement'
+
+export async function createAnnouncement(input: CreateAnnouncementInput): Promise<{ id: number }> {
+  return (await api.post<ApiResponse<{ id: number }>>('/api/announcements', input)).data
+}
 
 /**
  * Announcements, Laravel adapter: GET /api/announcements[/{id}]. Laravel returns only published announcements inside their
- * publish/expiry window to employees. Content is stored as text and turned into the portal's structured blocks here
- * (blank-line separated paragraphs, "## " headings, "- " lists), so nothing is ever rendered as HTML.
+ * publish/expiry window to employees. Content is stored as a versioned rich-text document string or legacy plain text.
+ * Both formats become structured React content; raw HTML is never injected.
  */
 interface ApiAnnouncement {
   id: number
@@ -24,6 +30,8 @@ interface ApiAnnouncement {
 }
 
 export function parseContent(text: string): AnnouncementBlock[] {
+  const document = parseRichText(text)
+  if (document) return [{ type: 'paragraph', text: richTextToText(document), document }]
   const blocks: AnnouncementBlock[] = []
   for (const chunk of text.split(/\n{2,}/)) {
     const lines = chunk.split('\n').map((l) => l.trim()).filter(Boolean)

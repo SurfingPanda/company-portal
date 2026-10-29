@@ -226,11 +226,11 @@ class AuthorizationTest extends TestCase
 
     public function test_sign_in_identifier_matches_employee_id_or_email_and_password_is_verified(): void
     {
-        $user = User::factory()->create(['employee_id' => 'EMP-4242', 'email' => 'sample.person@eljin.example']);
+        $user = User::factory()->create(['employee_id' => '4242', 'email' => 'sample.person@eljin.example']);
 
-        $this->assertTrue(User::withIdentifier('EMP-4242')->first()->is($user));
+        $this->assertTrue(User::withIdentifier('4242')->first()->is($user));
         $this->assertTrue(User::withIdentifier('Sample.Person@ELJIN.example')->first()->is($user));
-        $this->assertNull(User::withIdentifier('EMP-0000')->first());
+        $this->assertNull(User::withIdentifier('0000')->first());
         $this->assertTrue(Hash::check('DemoOnly123!', $user->password));
         $this->assertFalse(Hash::check('wrong', $user->password));
         $this->assertTrue(auth()->validate(['email' => 'sample.person@eljin.example', 'password' => 'DemoOnly123!']));

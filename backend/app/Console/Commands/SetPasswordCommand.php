@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Hash;
  * Operator tool to set a portal account's password until a self-service activation / reset flow exists (see
  * App\Contracts\AccountActivation). The password is typed at a hidden prompt, hashed by Laravel and never printed or logged.
  *
- *   php artisan portal:set-password EMP-0042
+ *   php artisan portal:set-password 0042
  */
 class SetPasswordCommand extends Command
 {

@@ -107,8 +107,8 @@ class PasswordChangeApiTest extends ApiTestCase
 
     public function test_the_notice_email_renders_in_the_brand_layout(): void
     {
-        $html = (new PasswordChangedMail('EMP-0042'))->render();
-        foreach (['ELJIN CORPORATION', 'Your password was changed', 'EMP-0042', 'Was this not you?', 'Go to the sign-in page'] as $text) {
+        $html = (new PasswordChangedMail('0042'))->render();
+        foreach (['ELJIN CORPORATION', 'Your password was changed', '0042', 'Was this not you?', 'Go to the sign-in page'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
     }

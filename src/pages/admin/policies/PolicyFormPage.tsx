@@ -9,9 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useAsync } from '@/hooks/useAsync'
 import { useMutation } from '@/hooks/useMutation'
-import { adminApi } from '@/services/admin/adminApi'
-import { createPolicy, getAdminPolicy, publishNewVersion, updatePolicy, type PolicyInput } from '@/services/policyService'
-import type { AdminRecord } from '@/types/admin'
+import { createPolicy, getAdminPolicy, getPolicyDepartments, publishNewVersion, updatePolicy, type PolicyInput } from '@/services/policyService'
 import type { AdminPolicy } from '@/types/policy'
 
 const EMPTY: PolicyInput = { title: '', summary: '', body: '', audience: 'all', department_ids: [], effective_date: '', due_date: '', status: 'draft' }
@@ -27,7 +25,7 @@ function Form({ policy }: { policy: AdminPolicy | null }) {
   const navigate = useNavigate()
   const [values, setValues] = useState<PolicyInput>(policy ? toInput(policy) : EMPTY)
   const [confirmVersion, setConfirmVersion] = useState(false)
-  const departments = useAsync(async () => (await adminApi.list<AdminRecord>('/api/admin/hr/departments', { per_page: 100, sort: 'name', direction: 'asc' })).data, [])
+  const departments = useAsync(getPolicyDepartments, [])
   const set = <K extends keyof PolicyInput>(key: K, value: PolicyInput[K]) => setValues((v) => ({ ...v, [key]: value }))
   const body = (): PolicyInput => ({ ...values, summary: values.summary || null, effective_date: values.effective_date || null, due_date: values.due_date || null, department_ids: values.audience === 'departments' ? values.department_ids : [] })
 
@@ -41,7 +39,7 @@ function Form({ policy }: { policy: AdminPolicy | null }) {
     e?.preventDefault()
     const saved = await save.mutate(andNewVersion)
     setConfirmVersion(false)
-    if (saved) navigate('/admin/policies', { state: { saved: saved.title } })
+    if (saved) navigate('/policies', { state: { saved: saved.title } })
   }
 
   const published = policy?.status === 'published'
@@ -50,8 +48,8 @@ function Form({ policy }: { policy: AdminPolicy | null }) {
   return (
     <>
       <AdminPageHeader
-        title={policy ? 'Edit policy' : 'New policy'}
-        trail={[{ label: 'Administration', href: '/admin/dashboard' }, { label: 'Policies', href: '/admin/policies' }, { label: policy ? policy.title : 'New' }]}
+        title={policy ? 'Edit policy' : 'Create policy'}
+        trail={[{ label: 'Home', href: '/' }, { label: 'Policies', href: '/policies' }, { label: policy ? policy.title : 'New' }]}
       />
       <form onSubmit={(e) => void submit(e)} noValidate aria-label="Policy" className="max-w-3xl space-y-5 border bg-white p-5 sm:p-6">
         {save.error && Object.keys(err).length === 0 && <p role="alert" className="border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{save.error}</p>}
@@ -134,7 +132,7 @@ function Form({ policy }: { policy: AdminPolicy | null }) {
         <div className="flex flex-wrap gap-3 border-t pt-4">
           <Button type="submit" disabled={save.submitting}>{save.submitting && !confirmVersion ? 'Saving…' : 'Save'}</Button>
           {published && <Button type="button" variant="outline" className="bg-white" disabled={save.submitting} onClick={() => setConfirmVersion(true)}>Save and publish as new version</Button>}
-          <Button asChild variant="outline" className="bg-white"><Link to="/admin/policies">Cancel</Link></Button>
+          <Button asChild variant="outline" className="bg-white"><Link to="/policies">Cancel</Link></Button>
         </div>
       </form>
 
@@ -149,7 +147,7 @@ export default function PolicyFormPage() {
   const { policyId } = useParams()
   const { data, error, loading, retry } = useAsync(() => (policyId ? getAdminPolicy(policyId) : Promise.resolve(null)), [policyId])
   useEffect(() => {
-    document.title = 'Policy | Administration'
+    document.title = 'Policy | Employee Portal'
   }, [])
 
   if (error) return <div role="alert" className="border border-destructive/40 bg-destructive/5 p-4 text-sm"><p className="font-semibold text-destructive">Unable to load this policy.</p><Button type="button" variant="outline" size="sm" className="mt-2 bg-white" onClick={retry}>Try again</Button></div>

@@ -12,15 +12,16 @@ interface CompanyPageShellProps {
   /** Show the "content pending" notice. */
   showPlaceholderNotice?: boolean
   children: ReactNode
+  actions?: ReactNode
 }
 
 /** Common frame for every Company page: header, section navigation, notice, then content. */
-export function CompanyPageShell({ title, description, section, showPlaceholderNotice, children }: CompanyPageShellProps) {
+export function CompanyPageShell({ title, description, section, showPlaceholderNotice, children, actions }: CompanyPageShellProps) {
   const breadcrumbs = section ? [{ label: 'Company', href: '/company' }, { label: section }] : [{ label: 'Company' }]
 
   return (
     <PageContainer className="pb-16">
-      <PageHeader title={title} description={description} breadcrumbs={breadcrumbs} />
+      <PageHeader title={title} description={description} breadcrumbs={breadcrumbs} actions={actions} />
       {section && <CompanySubNav />}
       {showPlaceholderNotice && <PlaceholderNotice className="mt-6" />}
       <div className="mt-8 space-y-10">{children}</div>

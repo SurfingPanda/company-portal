@@ -1,5 +1,6 @@
 import { isApiMode } from '@/services/dataMode'
 import * as apiAdapter from '@/services/adapters/announcements.api'
+import type { CreateAnnouncementInput } from '@/types/announcement'
 import { ANNOUNCEMENT_PAGE_SIZE, announcementCategories, getAnnouncementCategoryLabel } from '@/data/announcementCategories'
 import { announcements } from '@/data/announcements'
 import { getDocument } from '@/services/documentService'
@@ -15,6 +16,9 @@ import type { Announcement, AnnouncementQuery, RelatedResource } from '@/types/a
  *
  * Read state is kept in memory here as a stand-in for PATCH /api/announcements/{id}/read.
  */
+
+/** Writes always use the authorized backend, without mock success on a failed request. */
+export const createAnnouncement = (input: CreateAnnouncementInput) => apiAdapter.createAnnouncement(input)
 
 const MOCK_LATENCY_MS = 200
 const wait = () => new Promise<void>((resolve) => setTimeout(resolve, MOCK_LATENCY_MS))

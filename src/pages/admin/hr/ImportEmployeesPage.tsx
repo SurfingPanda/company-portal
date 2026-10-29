@@ -29,8 +29,8 @@ interface Outcome {
 
 const TEMPLATE_HEADER = 'employee_id,display_name,company_email,job_title,department,location,employment_status,employment_type,date_joined,manager_employee_id,phone,role'
 const TEMPLATE_ROWS = [
-  'EMP-1001,Ana Cruz,ana.cruz@eljin.example,Accountant,Finance,Head Office,active,regular,2024-05-06,EMP-1002,0917 123 4567,Regular Employee',
-  'EMP-1002,Ben Lim,ben.lim@eljin.example,Finance Manager,Finance,Head Office,active,regular,2020-01-15,,,Manager',
+  '1001,Ana Cruz,ana.cruz@eljin.example,Accountant,Finance,Head Office,active,regular,2024-05-06,1002,0917 123 4567,Regular Employee',
+  '1002,Ben Lim,ben.lim@eljin.example,Finance Manager,Finance,Head Office,active,regular,2020-01-15,,,Manager',
 ]
 
 const csvCell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`

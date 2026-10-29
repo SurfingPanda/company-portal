@@ -66,12 +66,13 @@ function UserDetail({ initial }: { initial: AdminUser }) {
       <AdminPageHeader
         title={user.employee_id}
         description={user.display_name}
-        trail={[{ label: 'Administration', href: '/admin/dashboard' }, { label: 'Users', href: '/admin/users' }, { label: user.employee_id }]}
+        trail={[{ label: 'Home', href: '/' }, { label: 'User Administration', href: '/user-administration' }, { label: user.employee_id }]}
         actions={
           <div className="flex flex-wrap gap-2">
             {canEmail && <Button type="button" variant="outline" className="bg-white" disabled={mail.submitting} onClick={sendLink}>{mail.submitting ? 'Sending…' : user.status === 'pending' ? 'Send activation email' : 'Send password reset email'}</Button>}
-            <Button asChild variant="outline" className="bg-white"><Link to={`/admin/access/${user.id}`}>Edit access</Link></Button>
-            <Button asChild variant="outline" className="bg-white"><Link to={`/admin/users/${user.id}/edit`}>Edit email</Link></Button>
+            <Button asChild variant="outline" className="bg-white"><Link to={`/user-administration/access/${user.id}`}>Module access</Link></Button>
+            <Button asChild variant="outline" className="bg-white"><Link to={`/user-administration/${user.id}/edit`}>Edit email</Link></Button>
+            {!isSelf && user.status !== 'inactive' && <Button type="button" variant="destructive" disabled={change.submitting} onClick={() => setPending({ kind: 'status', status: 'inactive' })}>Disable user</Button>}
           </div>
         }
       />
@@ -181,7 +182,7 @@ function UserDetail({ initial }: { initial: AdminUser }) {
         onConfirm={() => pending && void apply(pending.kind === 'status' ? { kind: 'status', status: pending.status } : { kind: 'remove-role', role: pending.role })}
       >
         {pending?.kind === 'status' ? (
-          <p><strong>{user.employee_id}</strong> ({user.email}) will lose portal access immediately and any signed-in session ends. {STATUS_MEANING[pending.status]} You can restore access by setting the status back to Active.</p>
+          <p><strong>{user.employee_id}</strong> ({user.email}): {STATUS_MEANING[pending.status]} {(pending.status === 'inactive' || pending.status === 'suspended') && 'Any signed-in session ends immediately. You can restore access by setting the status back to Active.'}</p>
         ) : (
           <p><strong>{user.employee_id}</strong> will lose the permissions that come only from this role. You can assign it again later.</p>
         )}
@@ -199,8 +200,8 @@ export default function UserDetailPage() {
   if (loading || !data) return <Skeleton className="h-96 max-w-4xl" />
   return (
     <>
-      {(location.state as { created?: boolean } | null)?.created && <p role="status" className="mb-4 border border-emerald-700/40 bg-emerald-50 p-3 text-sm text-emerald-900">User created. The account has no usable password yet: an operator sets it with <code>php artisan portal:set-password</code> until an activation flow exists.</p>}
-      <UserDetail initial={data} />
+      {(location.state as { created?: boolean } | null)?.created && <p role="status" className="mb-4 border border-emerald-700/40 bg-emerald-50 p-3 text-sm text-emerald-900">User created. Pending users can choose their password using the activation email. Use Send activation email to send another link if needed.</p>}
+      <UserDetail key={data.id} initial={data} />
     </>
   )
 }

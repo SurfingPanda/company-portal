@@ -4,8 +4,8 @@ export const getFullName = (employee: Pick<Employee, 'firstName' | 'lastName'>) 
   `${employee.firstName} ${employee.lastName}`
 
 /**
- * How an employee ID is shown to colleagues in the directory: the prefix and the first and last characters stay, the middle is
- * hidden ("EMP-9499" becomes "EMP-9**9", "EMP-025" becomes "EMP-0*5"). The full ID is still what the portal uses internally and
+ * How an employee ID is shown to colleagues in the directory: the first and last digits stay, the middle is
+ * hidden ("9499" becomes "9**9", "0025" becomes "0**5"). The full ID is still what the portal uses internally and
  * what HR and the person themselves see.
  */
 export function maskEmployeeId(id: string): string {

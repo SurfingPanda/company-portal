@@ -146,10 +146,18 @@ class User extends Authenticatable
         return array_values(array_intersect($this->grantedPermissions->pluck('permission')->all(), RolePermissions::grantable()));
     }
 
-    /** @return list<string> what the roles give, plus anything granted to this person individually. */
+    /** @return list<string> company editing rights inherited from HR department membership. */
+    public function departmentPermissionNames(): array
+    {
+        $entry = $this->directoryEntry;
+        $department = $entry !== null && in_array($entry->employment_status, ['active', 'on_leave'], true) ? $entry->department : null;
+        return RolePermissions::forDepartment($department?->code, $department?->name);
+    }
+
+    /** @return list<string> roles, individual grants, and the company's HR department rule. */
     public function permissions(): array
     {
-        return array_values(array_unique([...RolePermissions::forRoles($this->roleNames()), ...$this->grantedPermissionNames()]));
+        return array_values(array_unique([...RolePermissions::forRoles($this->roleNames()), ...$this->grantedPermissionNames(), ...$this->departmentPermissionNames()]));
     }
 
     /** Inactive/suspended accounts hold no permissions, whatever their roles say. */

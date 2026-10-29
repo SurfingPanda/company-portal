@@ -64,10 +64,10 @@ class SchemaTest extends TestCase
 
     public function test_unique_constraints_are_enforced(): void
     {
-        User::factory()->create(['employee_id' => 'EMP-9001', 'email' => 'one@eljin.example']);
+        User::factory()->create(['employee_id' => '9001', 'email' => 'one@eljin.example']);
 
         $this->expectException(QueryException::class);
-        User::factory()->create(['employee_id' => 'EMP-9001', 'email' => 'two@eljin.example']);
+        User::factory()->create(['employee_id' => '9001', 'email' => 'two@eljin.example']);
     }
 
     public function test_reference_numbers_are_unique(): void

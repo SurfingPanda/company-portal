@@ -33,7 +33,7 @@ class HrManagementApiTest extends ApiTestCase
         $n++;
 
         return DirectoryEntry::query()->forceCreate([
-            'employee_id' => 'EMP-'.str_pad((string) (5000 + $n), 4, '0', STR_PAD_LEFT), 'display_name' => "Sample Person {$n}", 'is_visible' => true, 'source' => 'manual', 'verification' => 'unverified', ...$attributes,
+            'employee_id' => str_pad((string) (5000 + $n), 4, '0', STR_PAD_LEFT), 'display_name' => "Sample Person {$n}", 'is_visible' => true, 'source' => 'manual', 'verification' => 'unverified', ...$attributes,
         ]);
     }
 
@@ -51,7 +51,7 @@ class HrManagementApiTest extends ApiTestCase
             foreach ($paths as $path) {
                 $this->getJson("/api/admin/hr/{$path}")->assertStatus(403);
             }
-            $this->postJson('/api/admin/hr/employees', ['employee_id' => 'EMP-9001', 'display_name' => 'X'])->assertStatus(403);
+            $this->postJson('/api/admin/hr/employees', ['employee_id' => '9001', 'display_name' => 'X'])->assertStatus(403);
             $this->postJson('/api/admin/hr/departments', ['name' => 'X'])->assertStatus(403);
             $this->putJson('/api/admin/hr/company', ['mission' => 'x'])->assertStatus(403);
             $this->patchJson('/api/admin/hr/employees/1/visibility', ['is_visible' => false])->assertStatus(403);
@@ -112,23 +112,23 @@ class HrManagementApiTest extends ApiTestCase
         $location = CompanyLocation::query()->forceCreate(['name' => 'Sample Office A', 'status' => 'published']);
 
         $response = $this->postJson('/api/admin/hr/employees', [
-            'employee_id' => 'EMP-9100', 'display_name' => 'Sample Person', 'job_title' => 'Analyst', 'department_id' => $dept->id, 'location_id' => $location->id,
+            'employee_id' => '9100', 'display_name' => 'Sample Person', 'job_title' => 'Analyst', 'department_id' => $dept->id, 'location_id' => $location->id,
             'company_email' => 'Sample.Person@Eljin.example', 'phone' => '+63 2 000 0000', 'description' => 'Sample description.',
         ])->assertCreated();
 
-        $response->assertJsonPath('data.employee_id', 'EMP-9100')
+        $response->assertJsonPath('data.employee_id', '9100')
             ->assertJsonPath('data.is_visible', false)->assertJsonPath('data.company_email', 'sample.person@eljin.example')
             ->assertJsonPath('data.preview.department', 'Finance')->assertJsonPath('data.account.linked', true)->assertJsonPath('data.account.status', 'pending');
-        $this->assertDatabaseHas('audit_logs', ['action' => 'DIRECTORY_ENTRY_CREATED', 'actor_user_id' => $hr->id, 'target_label' => 'EMP-9100 Sample Person']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'DIRECTORY_ENTRY_CREATED', 'actor_user_id' => $hr->id, 'target_label' => '9100 Sample Person']);
     }
 
     public function test_directory_validation_duplicates_and_forbidden_fields(): void
     {
         $this->hr();
-        $this->entry(['employee_id' => 'EMP-9200', 'company_email' => 'taken@eljin.example']);
-        $ok = ['employee_id' => 'EMP-9201', 'display_name' => 'Someone', 'company_email' => 'someone@eljin.example'];
+        $this->entry(['employee_id' => '9200', 'company_email' => 'taken@eljin.example']);
+        $ok = ['employee_id' => '9201', 'display_name' => 'Someone', 'company_email' => 'someone@eljin.example'];
 
-        $this->postJson('/api/admin/hr/employees', [...$ok, 'employee_id' => 'EMP-9200'])->assertStatus(422)->assertJsonValidationErrors('employee_id');
+        $this->postJson('/api/admin/hr/employees', [...$ok, 'employee_id' => '9200'])->assertStatus(422)->assertJsonValidationErrors('employee_id');
         $this->postJson('/api/admin/hr/employees', [...$ok, 'company_email' => 'taken@eljin.example'])->assertStatus(422)->assertJsonValidationErrors('company_email');
         $this->postJson('/api/admin/hr/employees', [])->assertStatus(422)->assertJsonValidationErrors(['employee_id', 'display_name']);
         $this->postJson('/api/admin/hr/employees', [...$ok, 'company_email' => 'bad'])->assertStatus(422);
@@ -140,21 +140,21 @@ class HrManagementApiTest extends ApiTestCase
         }
         // Private data has no field at all, so it is ignored.
         $this->postJson('/api/admin/hr/employees', [...$ok, 'personal_email' => 'me@gmail.test', 'salary' => 5, 'mobile' => '0999'])->assertCreated();
-        $entry = DirectoryEntry::where('employee_id', 'EMP-9201')->firstOrFail();
+        $entry = DirectoryEntry::where('employee_id', '9201')->firstOrFail();
         $this->assertArrayNotHasKey('salary', $entry->getAttributes());
-        $this->assertSame(1, DirectoryEntry::where('employee_id', 'EMP-9201')->count());
+        $this->assertSame(1, DirectoryEntry::where('employee_id', '9201')->count());
     }
 
     public function test_portal_managed_fields_are_editable_and_the_employee_id_is_fixed(): void
     {
         $this->hr();
-        $entry = $this->entry(['employee_id' => 'EMP-9300', 'display_name' => 'Old Name']);
+        $entry = $this->entry(['employee_id' => '9300', 'display_name' => 'Old Name']);
         $location = CompanyLocation::query()->forceCreate(['name' => 'Branch X', 'status' => 'published']);
 
         $this->putJson("/api/admin/hr/employees/{$entry->id}", ['display_name' => 'New Name', 'job_title' => 'Lead', 'phone' => '1234', 'description' => 'Hi', 'location_id' => $location->id])->assertOk()
             ->assertJsonPath('data.display_name', 'New Name')->assertJsonPath('data.job_title', 'Lead');
-        $this->putJson("/api/admin/hr/employees/{$entry->id}", ['employee_id' => 'EMP-0000'])->assertStatus(422)->assertJsonValidationErrors('employee_id');
-        $this->assertSame('EMP-9300', $entry->fresh()->employee_id);
+        $this->putJson("/api/admin/hr/employees/{$entry->id}", ['employee_id' => '0000'])->assertStatus(422)->assertJsonValidationErrors('employee_id');
+        $this->assertSame('9300', $entry->fresh()->employee_id);
         $this->putJson('/api/admin/hr/employees/99999', ['display_name' => 'x'])->assertStatus(404);
         $this->assertDatabaseHas('audit_logs', ['action' => 'DIRECTORY_ENTRY_UPDATED']);
     }
@@ -164,7 +164,7 @@ class HrManagementApiTest extends ApiTestCase
         $this->hr();
         $dept = $this->department('Operations');
         $other = $this->department('Other');
-        $entry = $this->entry(['employee_id' => 'EMP-9400', 'display_name' => 'Some Person', 'job_title' => 'Old Title', 'department_id' => $dept->id, 'company_email' => 'old@eljin.example']);
+        $entry = $this->entry(['employee_id' => '9400', 'display_name' => 'Some Person', 'job_title' => 'Old Title', 'department_id' => $dept->id, 'company_email' => 'old@eljin.example']);
 
         $this->putJson("/api/admin/hr/employees/{$entry->id}", ['job_title' => 'New Title', 'department_id' => $other->id, 'company_email' => 'new@eljin.example'])->assertOk()
             ->assertJsonPath('data.job_title', 'New Title')->assertJsonPath('data.department_id', $other->id)->assertJsonPath('data.company_email', 'new@eljin.example');
@@ -178,18 +178,18 @@ class HrManagementApiTest extends ApiTestCase
     public function test_employment_fields_are_saved_validated_and_shown_to_the_employee(): void
     {
         $this->hr();
-        $boss = $this->entry(['employee_id' => 'EMP-9500', 'display_name' => 'The Boss']);
+        $boss = $this->entry(['employee_id' => '9500', 'display_name' => 'The Boss']);
 
         $this->postJson('/api/admin/hr/employees', [
-            'employee_id' => 'EMP-9501', 'display_name' => 'New Hire', 'company_email' => 'new.hire@eljin.example', 'employment_status' => 'on_leave', 'employment_type' => 'probationary',
+            'employee_id' => '9501', 'display_name' => 'New Hire', 'company_email' => 'new.hire@eljin.example', 'employment_status' => 'on_leave', 'employment_type' => 'probationary',
             'date_joined' => '2025-03-17', 'manager_id' => $boss->id,
         ])->assertCreated()->assertJsonPath('data.employment_status', 'on_leave')->assertJsonPath('data.employment_type', 'probationary')
             ->assertJsonPath('data.date_joined', '2025-03-17')->assertJsonPath('data.manager_id', $boss->id)->assertJsonPath('data.manager', 'The Boss');
 
-        $ok = ['employee_id' => 'EMP-9502', 'display_name' => 'Someone', 'company_email' => 'someone.else@eljin.example'];
+        $ok = ['employee_id' => '9502', 'display_name' => 'Someone', 'company_email' => 'someone.else@eljin.example'];
         $this->postJson('/api/admin/hr/employees', $ok)->assertCreated()->assertJsonPath('data.employment_status', 'active');
         foreach ([['employment_status' => 'retired'], ['employment_type' => 'volunteer'], ['date_joined' => '17/03/2025'], ['date_joined' => '2999-01-01'], ['manager_id' => 99999]] as $bad) {
-            $this->postJson('/api/admin/hr/employees', [...$ok, 'employee_id' => 'EMP-9503', 'company_email' => 'bad.case@eljin.example', ...$bad])->assertStatus(422);
+            $this->postJson('/api/admin/hr/employees', [...$ok, 'employee_id' => '9503', 'company_email' => 'bad.case@eljin.example', ...$bad])->assertStatus(422);
         }
     }
 
@@ -198,13 +198,13 @@ class HrManagementApiTest extends ApiTestCase
         \Illuminate\Support\Facades\Mail::fake();
         $hr = $this->hr();
 
-        $this->postJson('/api/admin/hr/employees', ['employee_id' => 'EMP-9800', 'display_name' => 'Fresh Hire', 'company_email' => 'Fresh.Hire@Eljin.example'])
+        $this->postJson('/api/admin/hr/employees', ['employee_id' => '9800', 'display_name' => 'Fresh Hire', 'company_email' => 'Fresh.Hire@Eljin.example'])
             ->assertCreated()->assertJsonPath('data.account.linked', true)->assertJsonPath('data.account.status', 'pending');
 
-        $user = User::where('employee_id', 'EMP-9800')->firstOrFail();
+        $user = User::where('employee_id', '9800')->firstOrFail();
         $this->assertSame('fresh.hire@eljin.example', $user->email, 'the company email is the login');
         $this->assertSame(['employee'], $user->roleNames(), 'HR cannot hand out other roles from here');
-        $this->assertSame($user->id, DirectoryEntry::where('employee_id', 'EMP-9800')->value('user_id'));
+        $this->assertSame($user->id, DirectoryEntry::where('employee_id', '9800')->value('user_id'));
         $this->assertDatabaseHas('audit_logs', ['action' => 'USER_CREATED', 'actor_user_id' => $hr->id]);
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\PasswordLinkMail::class, fn ($m) => $m->hasTo('fresh.hire@eljin.example') && $m->purpose === 'activation');
 
@@ -218,14 +218,14 @@ class HrManagementApiTest extends ApiTestCase
         $this->hr();
         $existing = $this->makeUser('employee', ['email' => 'taken@eljin.example']);
 
-        $this->postJson('/api/admin/hr/employees', ['employee_id' => 'EMP-9810', 'display_name' => 'Clash', 'company_email' => $existing->email])
+        $this->postJson('/api/admin/hr/employees', ['employee_id' => '9810', 'display_name' => 'Clash', 'company_email' => $existing->email])
             ->assertStatus(422)->assertJsonValidationErrors('company_email');
-        $this->assertDatabaseMissing('directory_entries', ['employee_id' => 'EMP-9810']);
-        $this->postJson('/api/admin/hr/employees', ['employee_id' => 'EMP-9811', 'display_name' => 'No Email'])->assertStatus(422)->assertJsonValidationErrors('company_email');
+        $this->assertDatabaseMissing('directory_entries', ['employee_id' => '9810']);
+        $this->postJson('/api/admin/hr/employees', ['employee_id' => '9811', 'display_name' => 'No Email'])->assertStatus(422)->assertJsonValidationErrors('company_email');
 
-        $id = $this->postJson('/api/admin/hr/employees', ['employee_id' => 'EMP-9812', 'display_name' => 'Mover', 'company_email' => 'mover@eljin.example'])->assertCreated()->json('data.id');
+        $id = $this->postJson('/api/admin/hr/employees', ['employee_id' => '9812', 'display_name' => 'Mover', 'company_email' => 'mover@eljin.example'])->assertCreated()->json('data.id');
         $this->putJson("/api/admin/hr/employees/{$id}", ['company_email' => 'mover.new@eljin.example'])->assertOk();
-        $this->assertSame('mover.new@eljin.example', User::where('employee_id', 'EMP-9812')->value('email'), 'changing the entry email changes the login');
+        $this->assertSame('mover.new@eljin.example', User::where('employee_id', '9812')->value('email'), 'changing the entry email changes the login');
         $this->putJson("/api/admin/hr/employees/{$id}", ['company_email' => $existing->email])->assertStatus(422)->assertJsonValidationErrors('company_email');
         $this->putJson("/api/admin/hr/employees/{$id}", ['company_email' => null])->assertStatus(422);
     }
@@ -234,7 +234,7 @@ class HrManagementApiTest extends ApiTestCase
     {
         \Illuminate\Support\Facades\Mail::fake();
         $this->hr();
-        $this->postJson('/api/admin/hr/employees', ['employee_id' => 'EMP-9820', 'display_name' => 'Newcomer', 'company_email' => 'newcomer@eljin.example'])->assertCreated();
+        $this->postJson('/api/admin/hr/employees', ['employee_id' => '9820', 'display_name' => 'Newcomer', 'company_email' => 'newcomer@eljin.example'])->assertCreated();
 
         $url = null;
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\PasswordLinkMail::class, function ($m) use (&$url) {
@@ -254,23 +254,23 @@ class HrManagementApiTest extends ApiTestCase
     {
         \Illuminate\Support\Facades\Mail::fake();
         $hr = $this->hr();
-        $this->entry(['employee_id' => 'EMP-9900', 'company_email' => 'one@eljin.example']);
-        $this->entry(['employee_id' => 'EMP-9901', 'company_email' => 'two@eljin.example']);
-        $this->entry(['employee_id' => 'EMP-9902']); // no email
-        $this->entry(['employee_id' => 'EMP-9903', 'company_email' => 'clash@eljin.example']);
-        $this->makeUser('employee', ['employee_id' => 'EMP-0099', 'email' => 'clash@eljin.example']); // email owned by someone else
-        $existing = $this->makeUser('employee', ['employee_id' => 'EMP-9904', 'email' => 'three@eljin.example']);
-        $this->entry(['employee_id' => 'EMP-9904', 'company_email' => 'three@eljin.example']); // account exists: gets linked
-        $already = $this->entry(['employee_id' => 'EMP-9905', 'company_email' => 'four@eljin.example', 'user_id' => $this->makeUser('employee')->id]);
+        $this->entry(['employee_id' => '9900', 'company_email' => 'one@eljin.example']);
+        $this->entry(['employee_id' => '9901', 'company_email' => 'two@eljin.example']);
+        $this->entry(['employee_id' => '9902']); // no email
+        $this->entry(['employee_id' => '9903', 'company_email' => 'clash@eljin.example']);
+        $this->makeUser('employee', ['employee_id' => '0099', 'email' => 'clash@eljin.example']); // email owned by someone else
+        $existing = $this->makeUser('employee', ['employee_id' => '9904', 'email' => 'three@eljin.example']);
+        $this->entry(['employee_id' => '9904', 'company_email' => 'three@eljin.example']); // account exists: gets linked
+        $already = $this->entry(['employee_id' => '9905', 'company_email' => 'four@eljin.example', 'user_id' => $this->makeUser('employee')->id]);
 
         $result = $this->postJson('/api/admin/hr/employees/create-logins')->assertOk()->json('data');
 
         $this->assertSame([2, 1, false], [$result['created'], $result['linked'], $result['more_remaining']]);
-        $this->assertEqualsCanonicalizing(['EMP-9902' => 'No company email', 'EMP-9903' => 'Another account already uses this email'], collect($result['skipped'])->pluck('reason', 'employee_id')->all());
-        $this->assertSame('pending', User::where('employee_id', 'EMP-9900')->firstOrFail()->status->value);
-        $this->assertSame(['employee'], User::where('employee_id', 'EMP-9901')->firstOrFail()->roleNames());
-        $this->assertSame($existing->id, DirectoryEntry::where('employee_id', 'EMP-9904')->value('user_id'));
-        $this->assertNotNull(DirectoryEntry::where('employee_id', 'EMP-9900')->value('user_id'));
+        $this->assertEqualsCanonicalizing(['9902' => 'No company email', '9903' => 'Another account already uses this email'], collect($result['skipped'])->pluck('reason', 'employee_id')->all());
+        $this->assertSame('pending', User::where('employee_id', '9900')->firstOrFail()->status->value);
+        $this->assertSame(['employee'], User::where('employee_id', '9901')->firstOrFail()->roleNames());
+        $this->assertSame($existing->id, DirectoryEntry::where('employee_id', '9904')->value('user_id'));
+        $this->assertNotNull(DirectoryEntry::where('employee_id', '9900')->value('user_id'));
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\PasswordLinkMail::class, 2);
         $this->assertDatabaseHas('audit_logs', ['action' => 'DIRECTORY_LOGINS_CREATED', 'actor_user_id' => $hr->id]);
 
@@ -292,27 +292,27 @@ class HrManagementApiTest extends ApiTestCase
         $this->hr();
         $base = ['display_name' => 'Role Test'];
 
-        $this->postJson('/api/admin/hr/employees', [...$base, 'employee_id' => 'EMP-9830', 'company_email' => 'mgr@eljin.example', 'role' => 'manager'])
+        $this->postJson('/api/admin/hr/employees', [...$base, 'employee_id' => '9830', 'company_email' => 'mgr@eljin.example', 'role' => 'manager'])
             ->assertCreated()->assertJsonPath('data.role', 'manager')->assertJsonPath('data.role_locked', false);
-        $this->assertSame(['manager'], User::where('employee_id', 'EMP-9830')->firstOrFail()->roleNames());
+        $this->assertSame(['manager'], User::where('employee_id', '9830')->firstOrFail()->roleNames());
 
-        $this->postJson('/api/admin/hr/employees', [...$base, 'employee_id' => 'EMP-9831', 'company_email' => 'reg@eljin.example'])->assertCreated()->assertJsonPath('data.role', 'employee');
+        $this->postJson('/api/admin/hr/employees', [...$base, 'employee_id' => '9831', 'company_email' => 'reg@eljin.example'])->assertCreated()->assertJsonPath('data.role', 'employee');
         foreach (['admin', 'hr', 'it', 'superuser'] as $role) {
-            $this->postJson('/api/admin/hr/employees', [...$base, 'employee_id' => 'EMP-9832', 'company_email' => 'bad@eljin.example', 'role' => $role])->assertStatus(422)->assertJsonValidationErrors('role');
+            $this->postJson('/api/admin/hr/employees', [...$base, 'employee_id' => '9832', 'company_email' => 'bad@eljin.example', 'role' => $role])->assertStatus(422)->assertJsonValidationErrors('role');
         }
-        $this->assertDatabaseMissing('users', ['employee_id' => 'EMP-9832']);
+        $this->assertDatabaseMissing('users', ['employee_id' => '9832']);
     }
 
     public function test_hr_can_switch_a_linked_account_between_employee_and_manager_but_not_higher_roles_or_itself(): void
     {
         \Illuminate\Support\Facades\Mail::fake();
         $hr = $this->hr();
-        $id = $this->postJson('/api/admin/hr/employees', ['employee_id' => 'EMP-9840', 'display_name' => 'Switcher', 'company_email' => 'switch@eljin.example'])->assertCreated()->json('data.id');
-        $user = User::where('employee_id', 'EMP-9840')->firstOrFail();
+        $id = $this->postJson('/api/admin/hr/employees', ['employee_id' => '9840', 'display_name' => 'Switcher', 'company_email' => 'switch@eljin.example'])->assertCreated()->json('data.id');
+        $user = User::where('employee_id', '9840')->firstOrFail();
 
         $this->putJson("/api/admin/hr/employees/{$id}", ['role' => 'manager'])->assertOk()->assertJsonPath('data.role', 'manager');
         $this->assertSame(['manager'], $user->fresh()->roleNames());
-        $this->assertDatabaseHas('audit_logs', ['action' => 'ROLE_ASSIGNED', 'actor_user_id' => $hr->id, 'target_label' => 'EMP-9840']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'ROLE_ASSIGNED', 'actor_user_id' => $hr->id, 'target_label' => '9840']);
         $this->putJson("/api/admin/hr/employees/{$id}", ['role' => 'employee'])->assertOk()->assertJsonPath('data.role', 'employee');
         $this->putJson("/api/admin/hr/employees/{$id}", ['role' => 'admin'])->assertStatus(422)->assertJsonValidationErrors('role');
         $this->assertSame(['employee'], $user->fresh()->roleNames());
@@ -431,20 +431,20 @@ class HrManagementApiTest extends ApiTestCase
         \Illuminate\Support\Facades\Mail::fake();
         $this->hr();
 
-        $this->postJson('/api/admin/hr/employees', ['employee_id' => 'EMP-9950', 'display_name' => 'Already Gone', 'company_email' => 'gone@eljin.example', 'employment_status' => 'inactive'])
+        $this->postJson('/api/admin/hr/employees', ['employee_id' => '9950', 'display_name' => 'Already Gone', 'company_email' => 'gone@eljin.example', 'employment_status' => 'inactive'])
             ->assertCreated()->assertJsonPath('data.account.linked', false);
-        $this->assertSame(0, User::where('employee_id', 'EMP-9950')->count());
-        $id = DirectoryEntry::where('employee_id', 'EMP-9950')->value('id');
+        $this->assertSame(0, User::where('employee_id', '9950')->count());
+        $id = DirectoryEntry::where('employee_id', '9950')->value('id');
         $this->postJson("/api/admin/hr/employees/{$id}/link-account")->assertStatus(422)->assertJsonValidationErrors('employment_status');
 
         $result = $this->postJson('/api/admin/hr/employees/create-logins')->assertOk()->json('data');
         $this->assertContains('Employee is inactive', array_column($result['skipped'], 'reason'));
-        $this->assertSame(0, User::where('employee_id', 'EMP-9950')->count());
+        $this->assertSame(0, User::where('employee_id', '9950')->count());
 
-        $csv = \Illuminate\Http\UploadedFile::fake()->createWithContent('e.csv', "employee_id,display_name,company_email,employment_status\nEMP-9951,Left Long Ago,left@eljin.example,inactive\nEMP-9952,Still Here,here@eljin.example,active\n");
+        $csv = \Illuminate\Http\UploadedFile::fake()->createWithContent('e.csv', "employee_id,display_name,company_email,employment_status\n9951,Left Long Ago,left@eljin.example,inactive\n9952,Still Here,here@eljin.example,active\n");
         $done = $this->post('/api/admin/hr/employees/import', ['file' => $csv, 'create_logins' => '1'])->assertOk()->json('data');
         $this->assertSame([2, 1], [$done['created'], $done['logins_created']]);
-        $this->assertSame(0, User::where('employee_id', 'EMP-9951')->count());
+        $this->assertSame(0, User::where('employee_id', '9951')->count());
 
         // Bringing them back makes the login available.
         $this->putJson("/api/admin/hr/employees/{$id}", ['employment_status' => 'active'])->assertOk();
@@ -481,12 +481,12 @@ class HrManagementApiTest extends ApiTestCase
     public function test_hiding_an_entry_removes_it_from_employee_results_but_leaves_the_account_alone(): void
     {
         $hr = $this->hr();
-        $employee = $this->makeUser('employee', ['employee_id' => 'EMP-9500']);
-        $entry = $this->entry(['employee_id' => 'EMP-9500', 'display_name' => 'Findable Person', 'user_id' => $employee->id, 'job_title' => 'Clerk']);
+        $employee = $this->makeUser('employee', ['employee_id' => '9500']);
+        $entry = $this->entry(['employee_id' => '9500', 'display_name' => 'Findable Person', 'user_id' => $employee->id, 'job_title' => 'Clerk']);
 
         $this->actingAs($employee);
         $this->assertCount(1, $this->getJson('/api/directory?search=Findable')->json('data'));
-        $this->getJson('/api/directory/EMP-9500')->assertOk();
+        $this->getJson('/api/directory/9500')->assertOk();
 
         $this->actingAs($hr);
         $this->patchJson("/api/admin/hr/employees/{$entry->id}/visibility", ['is_visible' => false])->assertOk()->assertJsonPath('data.is_visible', false);
@@ -494,18 +494,18 @@ class HrManagementApiTest extends ApiTestCase
 
         $this->actingAs($employee);
         $this->assertCount(0, $this->getJson('/api/directory?search=Findable')->json('data'));
-        $this->getJson('/api/directory/EMP-9500')->assertStatus(404);
+        $this->getJson('/api/directory/9500')->assertStatus(404);
         $this->getJson('/api/search?q=Findable&type=directory')->assertOk()->assertJsonPath('meta.total', 0);
         // The account is untouched: still active, still able to sign in and use the portal.
         $this->assertTrue($employee->fresh()->isActive());
         $this->assertSame(['employee'], $employee->fresh()->roleNames());
         $this->getJson('/api/auth/me')->assertOk();
-        $this->postJson('/api/auth/login', ['identifier' => 'EMP-9500', 'password' => 'DemoOnly123!'])->assertOk();
+        $this->postJson('/api/auth/login', ['identifier' => '9500', 'password' => 'DemoOnly123!'])->assertOk();
 
         $this->actingAs($hr);
         $this->patchJson("/api/admin/hr/employees/{$entry->id}/visibility", ['is_visible' => true])->assertOk();
         $this->actingAs($employee);
-        $this->getJson('/api/directory/EMP-9500')->assertOk();
+        $this->getJson('/api/directory/9500')->assertOk();
         $this->actingAs($hr);
         $this->patchJson("/api/admin/hr/employees/{$entry->id}/visibility", [])->assertStatus(422);
     }
@@ -514,13 +514,13 @@ class HrManagementApiTest extends ApiTestCase
     {
         $dept = $this->department('Sales');
         $location = CompanyLocation::query()->forceCreate(['name' => 'Head Office', 'status' => 'published']);
-        $user = $this->makeUser('employee', ['employee_id' => 'EMP-9600']);
-        $this->entry(['employee_id' => 'EMP-9600', 'display_name' => 'Visible Person', 'job_title' => 'Rep', 'department_id' => $dept->id, 'location_id' => $location->id, 'company_email' => 'v@eljin.example', 'phone' => '100', 'user_id' => $user->id, 'official_name' => 'Secret Legal Name']);
+        $user = $this->makeUser('employee', ['employee_id' => '9600']);
+        $this->entry(['employee_id' => '9600', 'display_name' => 'Visible Person', 'job_title' => 'Rep', 'department_id' => $dept->id, 'location_id' => $location->id, 'company_email' => 'v@eljin.example', 'phone' => '100', 'user_id' => $user->id, 'official_name' => 'Secret Legal Name']);
         $this->actingAs($this->makeUser('employee'));
 
         $row = $this->getJson('/api/directory')->assertOk()->json('data.0');
         $this->assertSame(['employee_id', 'display_name', 'job_title', 'department', 'location', 'company_email', 'employment_status', 'phone', 'description'], array_keys($row));
-        $body = $this->getJson('/api/directory/EMP-9600')->getContent();
+        $body = $this->getJson('/api/directory/9600')->getContent();
         foreach (['Secret Legal Name', 'official_name', 'user_id', 'account_status', 'roles', 'password', 'personal', 'salary', 'source'] as $leak) {
             $this->assertStringNotContainsString($leak, $body);
         }
@@ -574,10 +574,10 @@ class HrManagementApiTest extends ApiTestCase
     public function test_link_account_uses_the_existing_account_or_creates_a_pending_login(): void
     {
         $hr = $this->hr();
-        $account = $this->makeUser('employee', ['employee_id' => 'EMP-9700']);
-        $entry = $this->entry(['employee_id' => 'EMP-9700']);
-        $orphan = $this->entry(['employee_id' => 'EMP-9701', 'company_email' => 'orphan@eljin.example']);
-        $noEmail = $this->entry(['employee_id' => 'EMP-9702']);
+        $account = $this->makeUser('employee', ['employee_id' => '9700']);
+        $entry = $this->entry(['employee_id' => '9700']);
+        $orphan = $this->entry(['employee_id' => '9701', 'company_email' => 'orphan@eljin.example']);
+        $noEmail = $this->entry(['employee_id' => '9702']);
         $usersBefore = User::count();
 
         $this->postJson("/api/admin/hr/employees/{$entry->id}/link-account")->assertOk()->assertJsonPath('data.account.linked', true)->assertJsonPath('data.account.status', 'active');
@@ -592,7 +592,7 @@ class HrManagementApiTest extends ApiTestCase
 
         $unlinked = $this->getJson('/api/admin/hr/employees/unlinked-users')->assertOk()->json('data');
         $ids = collect($unlinked)->pluck('employee_id')->all();
-        $this->assertNotContains('EMP-9700', $ids, 'accounts that already have a directory entry are not listed');
+        $this->assertNotContains('9700', $ids, 'accounts that already have a directory entry are not listed');
         $this->assertSame(['employee_id', 'email', 'status'], array_keys($unlinked[0]));
     }
 

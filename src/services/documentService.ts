@@ -4,6 +4,10 @@ import { DOCUMENT_PAGE_SIZE, documentCategories } from '@/data/documentCategorie
 import { documents } from '@/data/documents'
 import type { PaginatedResponse } from '@/types/employee'
 import type { DocumentCategorySummary, DocumentQuery, DocumentResource } from '@/types/document'
+import type { CreateDocumentInput } from '@/types/document'
+
+export const createDocument = (input: CreateDocumentInput) => apiAdapter.createDocument(input)
+export const getDocumentCreationCategories = () => apiAdapter.getDocumentCreationCategories()
 
 /**
  * Service layer for documents.

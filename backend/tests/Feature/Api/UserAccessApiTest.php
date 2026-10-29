@@ -7,6 +7,21 @@ use App\Models\AuditLog;
 /** An administrator grants extra permissions to one person with check boxes; the server enforces them. */
 class UserAccessApiTest extends ApiTestCase
 {
+    public function test_granting_and_removing_announcement_access_controls_creation(): void
+    {
+        $admin = $this->makeUser('admin');
+        foreach (['announcements.manage', 'announcements.hr-manage'] as $permission) {
+            $employee = $this->makeUser('employee');
+            $body = ['title' => 'Team update', 'summary' => 'Company update', 'content' => 'Announcement content', 'category' => 'hr', 'status' => 'published'];
+            $this->actingAs($employee)->postJson('/api/announcements', $body)->assertForbidden();
+            $this->actingAs($admin)->putJson("/api/admin/users/{$employee->id}/access", ['permissions' => [$permission]])->assertOk();
+            $this->actingAs($employee->fresh())->postJson('/api/announcements', $body)->assertCreated()->assertJsonPath('data.title', 'Team update');
+            $this->getJson('/api/admin/users')->assertForbidden();
+            $this->actingAs($admin)->putJson("/api/admin/users/{$employee->id}/access", ['permissions' => []])->assertOk();
+            $this->actingAs($employee->fresh())->postJson('/api/announcements', $body)->assertForbidden();
+        }
+    }
+
     public function test_a_granted_permission_lets_an_employee_do_what_it_covers_and_nothing_more(): void
     {
         $employee = $this->makeUser('employee');

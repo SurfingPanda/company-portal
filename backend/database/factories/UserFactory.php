@@ -16,7 +16,7 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'employee_id' => 'EMP-'.fake()->unique()->numerify('####'),
+            'employee_id' => fake()->unique()->numerify('####'),
             'email' => fake()->unique()->userName().'@eljin.example',
             // Hashed once per run; the real value lives in the DemoSeeder (development only).
             'password' => static::$password ??= Hash::make('DemoOnly123!'),

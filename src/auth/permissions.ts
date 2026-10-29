@@ -1,5 +1,12 @@
 import type { UserRole } from '@/auth/roles'
 
+/** Mirrors RolePermissions::forDepartment for development/mock accounts; the API supplies real permissions. */
+export function permissionsForDepartment(name: string, code = ''): Permission[] {
+  const normalized = name.trim().toLowerCase().replace(/[\s_-]+/g, ' ')
+  return code.trim().toUpperCase() === 'HR' || ['hr', 'human resources', 'human resources department'].includes(normalized)
+    ? ['hr.company.manage', 'hr.company.publish'] : []
+}
+
 /**
  * Every permission the portal checks, as one strict union: a typo such as "document.manage" fails to compile.
  *

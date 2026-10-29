@@ -1,5 +1,9 @@
 # Administration (Phase 29)
 
+The portal now exposes **User Administration** at `/user-administration` to users with `users.manage` (the Administrator role). It includes adding accounts with four-digit employee IDs, managing status and roles, and module access with reusable templates. Disabling a user sets the account to Inactive and ends their sessions. The employee chooses their password using the activation email. These pages use the existing authorized `/api/admin/users/*` and `/api/admin/access-templates/*` endpoints. The previous `/admin` frontend area remains removed.
+
+**Company editing:** `/company` shows **Edit Company Information** to users with `hr.company.manage`; the editor is `/company/edit`. Any active account whose linked HR-maintained directory entry is Active or On leave and belongs to HR inherits `hr.company.manage` and `hr.company.publish`. HR is identified by department code `HR` or the exact normalized names `HR`, `Human Resources`, or `Human Resources Department`. This applies even to the Employee role and hidden directory entries. It grants no user-management or employee-directory administration permissions. Existing HR/Administrator role access and explicit grants continue to work. Moving an employee out of HR removes the department-based access on subsequent requests; reload the portal to refresh navigation. Module Access labels these inherited rights **from HR department**. Editing covers company name/introduction, mission, vision, core values, and publication state; all saves remain validated and audited.
+
 The admin area manages the **Employee Portal**. HR keeps the employee records (names, departments, job titles) here by hand.
 Payroll, attendance, leave balances and benefit records are not stored in the portal at all.
 
@@ -10,6 +14,10 @@ React /admin  ->  Laravel /api/admin/*  ->  policies / validation  ->  MySQL
 
 A portal user holds only `employee_id` (the company employee ID, not a foreign key), company email, password hash,
 status and roles. The employee's name, department and job title are on the linked directory entry (HR Management).
+
+The Leadership page exposes **Manage Leadership**, **Add Leader**, and per-profile **Edit profile** controls to company editors. `/company/leadership/manage` includes search, status filters, pagination, and display order; `/create` and `/{id}/edit` under that path use the existing leadership API. HR department membership grants the required company permissions. Published profiles appear publicly, draft/archived profiles remain hidden, and hiding a published profile requires confirmation. Editing approved sample content clears its placeholder flag. Photo uploads remain unavailable.
+
+Leadership profile forms now require choosing an employee from a searchable directory picker. It fills name, position, and department as read-only fields and retains `directory_entry_id`. The server copies those fields from the directory at save time, including when an existing linked profile is saved again. The picker includes only visible Active/On leave directory entries and returns business identity fields only; it requires company editing permission and does not grant HR directory administration. Employees missing a position must have their directory record completed first. Existing unlinked profiles remain readable and can be linked when next edited.
 
 ## Account states (enforced by Laravel on sign-in and on every request)
 
@@ -63,7 +71,7 @@ php artisan portal:create-admin           # prompts for employee ID, email and a
 
 The command refuses to run without a terminal and never accepts a password as an argument. Until an activation / password
 reset flow exists (extension point: `App\Contracts\AccountActivation`, default does nothing), an operator sets the password
-for accounts created in the admin UI with `php artisan portal:set-password EMP-0042`. No reset system is faked.
+for accounts created in the admin UI with `php artisan portal:set-password 0042`. No reset system is faked.
 
 ## API (all under `/api`, all require sign-in + permission middleware)
 
@@ -239,7 +247,7 @@ No default or shared password is ever issued. Creating a user (recommended statu
 - **Activation link** (Pending accounts) is valid 72 hours; **reset link** (Active accounts, "Forgot your password?" on the sign-in page) 2 hours. Links work once, a newer link replaces older ones, and only a hash of the token is stored. Setting a password signs the account out everywhere. Passwords need at least 12 characters.
 - **Admins:** Users -> a user -> **Send activation email** / **Send password reset email** (audited as `USER_PASSWORD_LINK_SENT`). Disabled (inactive/suspended) accounts get no link. If the mail server is down, user creation still succeeds and the admin can resend.
 - "Forgot password" answers identically for known and unknown accounts (no account discovery) and is rate limited (5 per minute per address).
-- `php artisan portal:set-password EMP-0042` still works as an operator fallback.
+- `php artisan portal:set-password 0042` still works as an operator fallback.
 
 **Mail setup** (backend `.env`): `FRONTEND_URL` is the portal address used in the links. `MAIL_MAILER=log` (the default) only writes emails to `storage/logs/laravel.log`, which is useful for testing: copy the link from there. For real delivery set `MAIL_MAILER=smtp` with `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` (your company mail server or provider).
 

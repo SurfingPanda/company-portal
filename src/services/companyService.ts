@@ -1,4 +1,7 @@
 import * as apiAdapter from '@/services/adapters/company.api'
+import type { CompanyInformationUpdate } from '@/types/company'
+import type { LeadershipProfileInput } from '@/types/company'
+import type { ListParams } from '@/services/admin/adminApi'
 import { isApiMode } from '@/services/dataMode'
 import {
   companyMilestones,
@@ -25,6 +28,13 @@ import type {
  */
 
 const MOCK_LATENCY_MS = 200
+export const getCompanyInformation = () => apiAdapter.getCompanyInformation()
+export const getLeadershipProfiles = (params: ListParams) => apiAdapter.getLeadershipProfiles(params)
+export const getLeadershipEmployees = (search: string, page: number) => apiAdapter.getLeadershipEmployees(search, page)
+export const getLeadershipProfile = (id: string) => apiAdapter.getLeadershipProfile(id)
+export const createLeadershipProfile = (input: LeadershipProfileInput) => apiAdapter.createLeadershipProfile(input)
+export const updateLeadershipProfile = (id: number, input: LeadershipProfileInput) => apiAdapter.updateLeadershipProfile(id, input)
+export const saveCompanyInformation = (input: CompanyInformationUpdate) => apiAdapter.saveCompanyInformation(input)
 const respond = async <T>(value: T): Promise<T> => {
   await new Promise((resolve) => setTimeout(resolve, MOCK_LATENCY_MS))
   return value

@@ -70,7 +70,7 @@ class ApprovalRoutingApiTest extends ApiTestCase
     public function test_only_hr_and_admin_manage_routes_and_the_data_is_validated(): void
     {
         [, $approver] = $this->person('manager', null, 'Approver');
-        $unlinked = DirectoryEntry::query()->forceCreate(['employee_id' => 'EMP-7000', 'display_name' => 'No Account', 'source' => 'manual', 'verification' => 'unverified']);
+        $unlinked = DirectoryEntry::query()->forceCreate(['employee_id' => '7000', 'display_name' => 'No Account', 'source' => 'manual', 'verification' => 'unverified']);
         $payload = ['department_id' => $this->dept->id, 'approver_directory_entry_id' => $approver->id];
 
         foreach (['employee', 'manager', 'it'] as $role) {
@@ -373,7 +373,7 @@ class ApprovalRoutingApiTest extends ApiTestCase
     {
         [, $a] = $this->person('manager', null, 'A');
         [, $b] = $this->person('manager', null, 'B');
-        $unlinked = DirectoryEntry::query()->forceCreate(['employee_id' => 'EMP-7100', 'display_name' => 'No Account', 'source' => 'manual', 'verification' => 'unverified']);
+        $unlinked = DirectoryEntry::query()->forceCreate(['employee_id' => '7100', 'display_name' => 'No Account', 'source' => 'manual', 'verification' => 'unverified']);
 
         foreach (['employee', 'manager', 'it'] as $role) {
             $this->actingAs($this->makeUser($role));

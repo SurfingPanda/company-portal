@@ -22,23 +22,23 @@ export default function UsersListPage() {
   const list = useAdminList<AdminUser>(getUsers, ['status', 'role'], { sort: 'created_at', direction: 'desc' })
 
   const columns: AdminColumn<AdminUser>[] = [
-    { key: 'employee_id', header: 'Employee ID', sortKey: 'employee_id', render: (u) => <Link to={`/admin/users/${u.id}`} className="font-mono text-primary underline-offset-2 hover:underline">{u.employee_id}</Link> },
+    { key: 'employee_id', header: 'Employee ID', sortKey: 'employee_id', render: (u) => <Link to={`/user-administration/${u.id}`} className="font-mono text-primary underline-offset-2 hover:underline">{u.employee_id}</Link> },
     { key: 'name', header: 'Name', render: (u) => <span className="font-medium">{u.display_name}</span> },
     { key: 'email', header: 'Company email', sortKey: 'email', render: (u) => u.email },
     { key: 'roles', header: 'Role', render: (u) => u.roles.map(roleLabel).join(', ') },
     { key: 'status', header: 'Status', sortKey: 'status', render: (u) => <StatusBadge value={u.status} /> },
     { key: 'last_login_at', header: 'Last login', sortKey: 'last_login_at', render: (u) => (u.last_login_at ? formatDateTime(u.last_login_at) : 'Never') },
     { key: 'created_at', header: 'Created', sortKey: 'created_at', render: (u) => (u.created_at ? formatDateTime(u.created_at) : '—') },
-    { key: 'actions', header: 'Actions', className: 'text-right', render: (u) => <Button asChild variant="outline" size="sm" className="bg-white"><Link to={`/admin/users/${u.id}`} aria-label={`View ${u.employee_id}`}>View</Link></Button> },
+    { key: 'actions', header: 'Actions', className: 'text-right', render: (u) => <div className="flex justify-end gap-2"><Button asChild variant="outline" size="sm" className="bg-white"><Link to={`/user-administration/${u.id}`} aria-label={`Manage ${u.employee_id}`}>Manage user</Link></Button><Button asChild variant="outline" size="sm" className="bg-white"><Link to={`/user-administration/access/${u.id}`} aria-label={`Module access for ${u.employee_id}`}>Module access</Link></Button></div> },
   ]
 
   return (
     <>
       <AdminPageHeader
-        title="Users"
-        description="Portal accounts linked to employee IDs. Names, departments and job titles are kept on the employee record in HR Management."
-        trail={[{ label: 'Administration', href: '/admin/dashboard' }, { label: 'Users' }]}
-        actions={<Button asChild><Link to="/admin/users/create"><Plus aria-hidden="true" /> Create user</Link></Button>}
+        title="User Administration"
+        description="Add users, disable portal accounts, and manage access to portal modules."
+        trail={[{ label: 'Home', href: '/' }, { label: 'User Administration' }]}
+        actions={<Button asChild><Link to="/user-administration/create"><Plus aria-hidden="true" /> Add user</Link></Button>}
       />
       <AdminFilters
         search={list.search}

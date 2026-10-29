@@ -1,3 +1,8 @@
+import type { CompanyInformationUpdate, EditableCompanyInformation } from '@/types/company'
+import type { LeadershipProfileInput, LeadershipProfileRecord } from '@/types/company'
+import type { LeadershipEmployeeChoice } from '@/types/company'
+import type { AdminPage } from '@/types/admin'
+import type { ListParams } from '@/services/admin/adminApi'
 import { PENDING_TEXT } from '@/data/companyData'
 import { api } from '@/services/api'
 import type { ApiResponse } from '@/types/api'
@@ -9,6 +14,12 @@ import type { CompanyMilestone, CompanyProfile, ContentStatus, Department, Leade
  * Rows flagged `is_sample` are shown as placeholders, anything else as official.
  */
 const status = (sample?: boolean): ContentStatus => (sample ? 'placeholder' : 'official')
+
+export const getLeadershipProfiles = (params: ListParams) => api.get<AdminPage<LeadershipProfileRecord>>('/api/admin/hr/company/leadership', params)
+export const getLeadershipEmployees = (search: string, page: number) => api.get<AdminPage<LeadershipEmployeeChoice>>('/api/admin/hr/company/leadership/employees', { search, page, per_page: 10 })
+export const getLeadershipProfile = async (id: string) => (await api.get<ApiResponse<LeadershipProfileRecord>>(`/api/admin/hr/company/leadership/${encodeURIComponent(id)}`)).data
+export const createLeadershipProfile = async (input: LeadershipProfileInput) => (await api.post<ApiResponse<LeadershipProfileRecord>>('/api/admin/hr/company/leadership', input)).data
+export const updateLeadershipProfile = async (id: number, input: LeadershipProfileInput) => (await api.put<ApiResponse<LeadershipProfileRecord>>(`/api/admin/hr/company/leadership/${id}`, input)).data
 
 interface ApiOverview {
   display_name: string | null
@@ -84,4 +95,12 @@ export async function getOrganizationStructure(): Promise<OrganizationStructure>
   }
   const prune = (n: OrganizationNode): OrganizationNode => ({ ...n, children: n.children && n.children.length > 0 ? n.children.map(prune) : undefined })
   return { root: roots.length === 1 ? prune(roots[0]) : { id: 'company', label: profile.name, children: roots.map(prune) }, status: 'official' }
+}
+
+export async function getCompanyInformation(): Promise<EditableCompanyInformation> {
+  return (await api.get<ApiResponse<EditableCompanyInformation>>('/api/admin/hr/company')).data
+}
+
+export async function saveCompanyInformation(input: CompanyInformationUpdate): Promise<EditableCompanyInformation> {
+  return (await api.put<ApiResponse<EditableCompanyInformation>>('/api/admin/hr/company', input)).data
 }

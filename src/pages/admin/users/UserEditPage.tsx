@@ -19,12 +19,12 @@ export default function UserEditPage() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (await save.mutate(email)) navigate(`/admin/users/${userId}`)
+    if (await save.mutate(email)) navigate(`/user-administration/${userId}`)
   }
 
   return (
     <>
-      <AdminPageHeader title="Edit user" trail={[{ label: 'Administration', href: '/admin/dashboard' }, { label: 'Users', href: '/admin/users' }, { label: data?.employee_id ?? '…', href: `/admin/users/${userId}` }, { label: 'Edit' }]} />
+      <AdminPageHeader title="Edit user" trail={[{ label: 'Home', href: '/' }, { label: 'User Administration', href: '/user-administration' }, { label: data?.employee_id ?? '…', href: `/user-administration/${userId}` }, { label: 'Edit' }]} />
       {error ? (
         <div role="alert" className="max-w-xl border border-destructive/40 bg-destructive/5 p-4 text-sm"><p className="font-semibold text-destructive">Unable to load this user.</p><Button type="button" variant="outline" size="sm" className="mt-2 bg-white" onClick={retry}>Try again</Button></div>
       ) : loading || !data ? (
@@ -37,7 +37,7 @@ export default function UserEditPage() {
           <p className="text-xs text-muted-foreground">Status and roles are managed on the user page, where each change is confirmed and recorded.</p>
           <div className="flex gap-3 border-t pt-4">
             <Button type="submit" disabled={save.submitting}>{save.submitting ? 'Saving…' : 'Save changes'}</Button>
-            <Button asChild variant="outline" className="bg-white"><Link to={`/admin/users/${userId}`}>Cancel</Link></Button>
+            <Button asChild variant="outline" className="bg-white"><Link to={`/user-administration/${userId}`}>Cancel</Link></Button>
           </div>
         </form>
       )}

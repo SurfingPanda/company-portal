@@ -4,12 +4,12 @@ import type { AuthenticatedUser } from '@/types/user'
  * SAMPLE SIGNED-IN EMPLOYEE (development only).
  * Fictional data that does not represent a real Eljin employee. There is no real authentication yet.
  * This is the single source for "who is signed in"; it is replaced by `GET /api/me` once Laravel
- * authentication exists. It corresponds to directory employee EMP-001 so the two datasets agree.
+ * authentication exists. It corresponds to directory employee 0001 so the two datasets agree.
  */
 export const currentUser: AuthenticatedUser = {
   id: 'user-001',
-  employeeId: 'EMP-001',
-  directoryEmployeeId: 'EMP-001',
+  employeeId: '0001',
+  directoryEmployeeId: '0001',
   firstName: 'Arvin',
   lastName: 'Leano',
   preferredName: undefined,

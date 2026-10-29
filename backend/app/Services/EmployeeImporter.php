@@ -128,7 +128,7 @@ final class EmployeeImporter
             $messages = [];
 
             $v = Validator::make($row, [
-                'employee_id' => ['required', 'regex:/^[A-Za-z0-9][A-Za-z0-9_\-]{2,31}$/'],
+                'employee_id' => ['required', 'regex:/\A[0-9]{4}\z/'],
                 'display_name' => ['required', 'max:120'],
                 'company_email' => ['required', 'email:rfc', 'max:255'],
                 'job_title' => ['nullable', 'max:120'],
@@ -138,7 +138,7 @@ final class EmployeeImporter
                 'date_joined' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
                 'role' => ['required', Rule::in([RoleName::Employee->value, RoleName::Manager->value])],
             ], [
-                'employee_id.regex' => 'Employee ID must be 3-32 letters, numbers, dashes or underscores.',
+                'employee_id.regex' => 'Employee ID must be exactly 4 digits, for example 0001.',
                 'date_joined.date_format' => 'Date joined must look like 2025-03-17 (year-month-day).',
                 'date_joined.before_or_equal' => 'Date joined cannot be in the future.',
                 'employment_status.in' => 'Employment status must be active, on leave or inactive.',
@@ -207,13 +207,13 @@ final class EmployeeImporter
                     continue;
                 }
                 $problem = null;
-                if ($manager === $key) {
+                if ($manager === (string) $key) {
                     $problem = 'A person cannot be their own manager.';
                 } elseif (! isset($existingIds[$manager]) && ! isset($ready[$manager])) {
                     $problem = "Manager \"{$row['manager_employee_id']}\" was not found (it must already exist or be a valid row in this file).";
                 } else {
                     for ($cursor = $manager, $hops = 0; $cursor !== '' && $hops < 100; $hops++) {
-                        if ($cursor === $key) {
+                        if ($cursor === (string) $key) {
                             $problem = 'The manager chain loops back to this person.';
                             break;
                         }

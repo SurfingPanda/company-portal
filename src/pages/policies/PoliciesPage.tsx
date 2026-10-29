@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { Plus } from 'lucide-react'
+import { useAuthorization } from '@/auth/useAuthorization'
 import { StatusBadge } from '@/components/admin/StatusBadge'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -19,12 +21,16 @@ const TABS: { value: Tab; label: string }[] = [
 
 /** Company policies for the signed-in employee: what to read first, and what they have already confirmed. */
 export default function PoliciesPage() {
+  const { hasPermission } = useAuthorization()
+  const canCreate = hasPermission('policies.manage')
+  const location = useLocation()
   const [tab, setTab] = useState<Tab>('pending')
   const { data, error, loading, retry } = useAsync(() => getMyPolicies(tab === 'all' ? undefined : tab), [tab])
 
   return (
     <PageContainer className="pb-16">
-      <PageHeader title="Policies" description="Company policies you need to read. Confirm each one once you have read it." breadcrumbs={[{ label: 'Policies' }]} />
+      <PageHeader title="Policies" description="Company policies you need to read. Confirm each one once you have read it." breadcrumbs={[{ label: 'Policies' }]} actions={canCreate && <Button asChild><Link to="/policies/create"><Plus aria-hidden="true" />Create Policy</Link></Button>} />
+      {canCreate && (location.state as { saved?: string } | null)?.saved && <p role="status" className="mt-6 border border-emerald-700/40 bg-emerald-50 p-3 text-sm text-emerald-900">Policy saved. Drafts are hidden from employees until published.</p>}
 
       <div role="tablist" aria-label="Show" className="mt-6 flex gap-1 border-b">
         {TABS.map((t) => (

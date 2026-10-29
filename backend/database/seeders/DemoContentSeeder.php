@@ -25,7 +25,7 @@ class DemoContentSeeder extends Seeder
 {
     public function run(): void
     {
-        $author = User::query()->where('employee_id', 'EMP-0003')->first();
+        $author = User::query()->where('employee_id', '0003')->first();
         $sample = ['is_sample' => true];
 
         // Announcements

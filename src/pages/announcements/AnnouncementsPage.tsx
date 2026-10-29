@@ -1,3 +1,7 @@
+import { Link, useLocation } from 'react-router-dom'
+import { Plus } from 'lucide-react'
+import { useAuthorization } from '@/auth/useAuthorization'
+import { Button } from '@/components/ui/button'
 import { DirectoryPagination } from '@/components/directory/DirectoryPagination'
 import { AnnouncementFilters } from '@/components/announcements/AnnouncementFilters'
 import { AnnouncementList } from '@/components/announcements/AnnouncementList'
@@ -8,6 +12,9 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { useAnnouncementBrowser } from '@/hooks/useAnnouncementBrowser'
 
 export default function AnnouncementsPage() {
+  const { hasAnyPermission } = useAuthorization()
+  const canCreate = hasAnyPermission(['announcements.manage', 'announcements.hr-manage'])
+  const location = useLocation()
   const browser = useAnnouncementBrowser()
   const { data, error, loading, retry, hasFilters, clearFilters, update } = browser
 
@@ -38,7 +45,13 @@ export default function AnnouncementsPage() {
 
   return (
     <PageContainer className="pb-16">
-      <PageHeader title="Announcements" description="Company updates, notices, and important communications." breadcrumbs={[{ label: 'Announcements' }]} />
+      <PageHeader
+        title="Announcements"
+        description="Company updates, notices, and important communications."
+        breadcrumbs={[{ label: 'Announcements' }]}
+        actions={canCreate && <Button asChild><Link to="/announcements/create"><Plus aria-hidden="true" />Create Announcement</Link></Button>}
+      />
+      {canCreate && (location.state as { saved?: boolean } | null)?.saved && <p role="status" className="mt-6 border border-emerald-700/40 bg-emerald-50 p-3 text-sm text-emerald-900">Announcement saved. Published announcements are visible to employees during their publication dates.</p>}
       <SampleAnnouncementsNotice className="mt-6" />
 
       <div className="mt-6 space-y-4 border bg-white p-4 sm:p-5">

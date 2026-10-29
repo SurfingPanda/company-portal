@@ -88,10 +88,10 @@ class EmailNotificationsTest extends ApiTestCase
         $odd = PortalEvents::notify($user, NotificationType::System, 'Odd', 'Link test', 'https://evil.example/phish');
         $this->assertStringNotContainsString('evil.example', (new NotificationMail($odd))->render());
 
-        $link = (new PasswordLinkMail('activation', 'EMP-1', 'https://portal.test/set-password?token=abc', 72))->render();
+        $link = (new PasswordLinkMail('activation', '0001', 'https://portal.test/set-password?token=abc', 72))->render();
         $this->assertStringContainsString('Choose my password', $link);
         $this->assertStringContainsString('set-password?token=abc', $link);
-        $code = (new FirstSignInCodeMail('EMP-1', '482913', 15))->render();
+        $code = (new FirstSignInCodeMail('0001', '482913', 15))->render();
         $this->assertStringContainsString('482913', $code);
         $this->assertStringContainsString('ELJIN CORPORATION', $code);
     }

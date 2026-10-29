@@ -37,7 +37,7 @@ class CreateAdminCommand extends Command
         $email = strtolower((string) ($this->argument('email') ?: $this->ask('Company email')));
 
         $validator = Validator::make(['employee_id' => $employeeId, 'email' => $email], [
-            'employee_id' => ['required', 'regex:/^[A-Za-z0-9][A-Za-z0-9_\-]{2,31}$/', 'unique:users,employee_id'],
+            'employee_id' => ['required', 'regex:/\A[0-9]{4}\z/', 'unique:users,employee_id'],
             'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
         ]);
         if ($validator->fails()) {

@@ -48,7 +48,7 @@ class AccountApiTest extends ApiTestCase
 
         $response = $this->putJson('/api/profile', [
             'preferred_name' => 'Avi', 'personal_email' => 'avi@example.com', 'mobile_number' => '+63 900 111 2222',
-            'employee_id' => 'EMP-9999', 'job_title' => 'CEO', 'department' => 'Executive', 'email' => 'ceo@eljin.example', 'status' => 'suspended', 'roles' => ['admin'],
+            'employee_id' => '9999', 'job_title' => 'CEO', 'department' => 'Executive', 'email' => 'ceo@eljin.example', 'status' => 'suspended', 'roles' => ['admin'],
         ])->assertOk();
 
         $response->assertJsonPath('data.profile.preferred_name', 'Avi')->assertJsonPath('data.display_name', 'Avi');

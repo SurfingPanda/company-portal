@@ -62,7 +62,7 @@ const notificationFields: FieldDef[] = [
   { name: 'link', label: 'Link to portal content (optional)', kind: 'text', maxLength: 300, help: 'A portal path such as /announcements/1. External addresses are rejected.' },
   { name: 'audience', label: 'Audience', kind: 'select', required: true, options: [{ value: 'all', label: 'All active employees' }, { value: 'role', label: 'Everyone with a role' }, { value: 'user', label: 'One employee' }] },
   { name: 'role', label: 'Role', kind: 'select', options: ['employee', 'manager', 'hr', 'it', 'admin'].map((v) => ({ value: v, label: v })) },
-  { name: 'employee_id', label: 'Employee ID', kind: 'text', maxLength: 32 },
+  { name: 'employee_id', label: 'Employee ID', kind: 'text', maxLength: 4 },
 ]
 
 /** Send an in-portal notification. In-portal only: no email, SMS or push exists, and each employee's own notification preferences still apply. */

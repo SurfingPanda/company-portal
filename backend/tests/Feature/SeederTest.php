@@ -49,11 +49,11 @@ class SeederTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $user = User::where('employee_id', 'EMP-0003')->firstOrFail();
+        $user = User::where('employee_id', '0003')->firstOrFail();
         $this->assertNotSame('DemoOnly123!', $user->password);
         $this->assertTrue(Hash::check('DemoOnly123!', $user->password));
         $this->assertSame(['hr'], $user->roleNames());
-        $this->assertSame(['admin'], User::where('employee_id', 'EMP-0005')->firstOrFail()->roleNames());
+        $this->assertSame(['admin'], User::where('employee_id', '0005')->firstOrFail()->roleNames());
         $this->assertNotNull($user->preferences);
     }
 

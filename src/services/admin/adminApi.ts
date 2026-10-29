@@ -44,6 +44,7 @@ export const removeUserRole = async (id: number, role: string) => (await api.del
 export interface UserAccess {
   user: { id: number; employee_id: string; email: string; roles: AdminUser['roles']; status: AccountStatus }
   from_roles: string[]
+  from_department?: string[]
   granted: string[]
   catalog: { group: string; items: { permission: string; label: string; hint: string }[] }[]
 }

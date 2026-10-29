@@ -293,6 +293,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
             $hrCrud('departments', AdminDepartmentController::class, 'hr.departments.manage');
             $hrCrud('company/locations', AdminLocationController::class, 'hr.company.manage');
             $hrCrud('company/history', AdminHistoryController::class, 'hr.company.manage');
+            Route::get('company/leadership/employees', [AdminLeadershipController::class, 'employees'])->middleware('permission:hr.company.manage');
             $hrCrud('company/leadership', AdminLeadershipController::class, 'hr.company.manage');
             Route::middleware('permission:hr.approvals.manage')->group(function () {
                 Route::get('approval-fallback', [\App\Http\Controllers\Api\Admin\Hr\AdminApprovalFallbackController::class, 'show']);

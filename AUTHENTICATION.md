@@ -121,11 +121,11 @@ All use the sample password `DemoOnly123!` (employee ID or the listed email):
 
 | Employee ID | Role | Email |
 | --- | --- | --- |
-| `EMP-0001` | employee | `arvin.leano@eljin.example` |
-| `EMP-0002` | manager | `ramon.aquino@eljin.example` |
-| `EMP-0003` | hr | `grace.ramos@eljin.example` |
-| `EMP-0004` | it | `carlo.mendoza@eljin.example` |
-| `EMP-0005` | admin | `portal.admin@eljin.example` |
+| `0001` | employee | `arvin.leano@eljin.example` |
+| `0002` | manager | `ramon.aquino@eljin.example` |
+| `0003` | hr | `grace.ramos@eljin.example` |
+| `0004` | it | `carlo.mendoza@eljin.example` |
+| `0005` | admin | `portal.admin@eljin.example` |
 
 A small **"Dev only · Current mock role"** selector (bottom-right) switches between them. It renders only in a development
 build with `VITE_AUTH_MODE=mock`; `switchMockRole` throws otherwise, so it cannot be used in production or against Laravel.

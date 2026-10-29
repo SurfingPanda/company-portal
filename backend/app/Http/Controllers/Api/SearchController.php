@@ -64,14 +64,36 @@ class SearchController extends ApiController
     /** @return array{type: string, id: int, title: string, summary: ?string, category: ?string} */
     private function item(string $type, array $d, $model): array
     {
+        $summary = $model->{$d['summary']};
+        if ($type === 'documents' && is_string($summary)) {
+            $decoded = json_decode($summary, true);
+            if (is_array($decoded) && ($decoded['format'] ?? null) === 'eljin-rich-text-v1' && ($decoded['document']['type'] ?? null) === 'doc') {
+                $summary = $this->richTextSummary($decoded['document']);
+            }
+        }
+
         return [
             'type' => $type,
             'id' => $model->getKey(),
             'title' => (string) $model->{$d['title']},
-            'summary' => $model->{$d['summary']} !== null ? mb_strimwidth(strip_tags((string) $model->{$d['summary']}), 0, 200, '…') : null,
+            'summary' => $summary !== null ? mb_strimwidth(strip_tags((string) $summary), 0, 200, '…') : null,
             'category' => ($c = $model->{$d['category']}) instanceof \BackedEnum ? $c->value : $c,
             'key' => isset($d['key']) ? (string) $model->{$d['key']} : null,
         ];
+    }
+
+    private function richTextSummary(array $node, int $depth = 0): string
+    {
+        if ($depth > 32) {
+            return '';
+        }
+        if (($node['type'] ?? null) === 'text') {
+            return is_string($node['text'] ?? null) ? $node['text'] : '';
+        }
+        $children = is_array($node['content'] ?? null) ? $node['content'] : [];
+        $parts = array_map(fn (array $child) => $this->richTextSummary($child, $depth + 1), array_filter($children, 'is_array'));
+
+        return implode(in_array($node['type'] ?? '', ['doc', 'bulletList', 'orderedList', 'blockquote', 'listItem'], true) ? ' ' : '', $parts);
     }
 
     /**

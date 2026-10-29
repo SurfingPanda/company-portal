@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { RichTextContent } from '@/components/common/RichTextContent'
 import { ArrowLeft, Download, Eye, Info } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { AccessLabel } from '@/components/documents/AccessLabel'
@@ -131,7 +132,7 @@ function DocumentDetail({ document }: { document: DocumentResource }) {
             <h2 id="description-heading" className="border-b-2 border-primary pb-2 font-serif text-xl font-semibold text-primary">
               Description
             </h2>
-            <p className="mt-3 max-w-2xl text-[0.9375rem] leading-relaxed text-foreground/85">{document.description}</p>
+            <div className="mt-3 max-w-2xl text-[0.9375rem] leading-relaxed text-foreground/85">{document.descriptionDocument ? <RichTextContent document={document.descriptionDocument} /> : <p>{document.description}</p>}</div>
             {document.tags.length > 0 && (
               <p className="mt-3 text-xs text-muted-foreground">
                 Tags: {document.tags.join(', ')}

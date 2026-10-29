@@ -13,13 +13,13 @@ use Illuminate\Database\Seeder;
 
 /**
  * SAMPLE / DEMO / MOCK DATA. DEVELOPMENT ONLY. A few fictional requests, a ticket, notifications and activity for the demo
- * employee (EMP-0001), so the portal has something to show. Nothing here is a real record.
+ * employee (0001), so the portal has something to show. Nothing here is a real record.
  */
 class DemoActivitySeeder extends Seeder
 {
     public function run(): void
     {
-        $employee = User::query()->where('employee_id', 'EMP-0001')->first();
+        $employee = User::query()->where('employee_id', '0001')->first();
         if (! $employee) {
             return;
         }

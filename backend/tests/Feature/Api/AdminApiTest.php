@@ -42,7 +42,7 @@ class AdminApiTest extends ApiTestCase
             foreach (array_filter($paths, fn ($p) => ! ($role === 'manager' && $p === 'dashboard')) as $path) {
                 $this->getJson("/api/admin/{$path}")->assertStatus(403);
             }
-            $this->postJson('/api/admin/users', ['employee_id' => 'EMP-9001', 'email' => 'x@eljin.example', 'role' => 'admin', 'status' => 'active'])->assertStatus(403);
+            $this->postJson('/api/admin/users', ['employee_id' => '9001', 'email' => 'x@eljin.example', 'role' => 'admin', 'status' => 'active'])->assertStatus(403);
             $this->patchJson('/api/helpdesk/tickets/1', ['status' => 'closed'])->assertStatus(403);
         }
         $this->assertSame(0, AuditLog::count());
@@ -70,27 +70,27 @@ class AdminApiTest extends ApiTestCase
     {
         $admin = $this->admin();
 
-        $response = $this->postJson('/api/admin/users', ['employee_id' => 'EMP-9100', 'email' => 'New.Person@Eljin.example', 'role' => 'it', 'status' => 'pending'])->assertCreated();
+        $response = $this->postJson('/api/admin/users', ['employee_id' => '9100', 'email' => 'New.Person@Eljin.example', 'role' => 'it', 'status' => 'pending'])->assertCreated();
 
-        $response->assertJsonPath('data.employee_id', 'EMP-9100')->assertJsonPath('data.email', 'new.person@eljin.example')->assertJsonPath('data.status', 'pending')->assertJsonPath('data.roles', ['it']);
+        $response->assertJsonPath('data.employee_id', '9100')->assertJsonPath('data.email', 'new.person@eljin.example')->assertJsonPath('data.status', 'pending')->assertJsonPath('data.roles', ['it']);
         $this->assertStringNotContainsString('password', strtolower($response->getContent()));
-        $user = User::where('employee_id', 'EMP-9100')->firstOrFail();
+        $user = User::where('employee_id', '9100')->firstOrFail();
         $this->assertFalse($user->is_sample);
         $this->assertNotEmpty($user->password);
         // Nobody knows the generated password, so no sign-in works until an activation step sets one.
-        foreach (['', 'password', 'DemoOnly123!', 'EMP-9100'] as $guess) {
+        foreach (['', 'password', 'DemoOnly123!', '9100'] as $guess) {
             $this->assertFalse(\Hash::check($guess, $user->password));
         }
-        $this->assertDatabaseHas('audit_logs', ['action' => 'USER_CREATED', 'actor_user_id' => $admin->id, 'target_label' => 'EMP-9100']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'USER_CREATED', 'actor_user_id' => $admin->id, 'target_label' => '9100']);
     }
 
     public function test_duplicates_invalid_values_and_smuggled_fields_are_rejected(): void
     {
         $this->admin();
-        $this->makeUser('employee', ['employee_id' => 'EMP-9200', 'email' => 'taken@eljin.example']);
-        $ok = ['employee_id' => 'EMP-9201', 'email' => 'fresh@eljin.example', 'role' => 'employee', 'status' => 'active'];
+        $this->makeUser('employee', ['employee_id' => '9200', 'email' => 'taken@eljin.example']);
+        $ok = ['employee_id' => '9201', 'email' => 'fresh@eljin.example', 'role' => 'employee', 'status' => 'active'];
 
-        $this->postJson('/api/admin/users', [...$ok, 'employee_id' => 'EMP-9200'])->assertStatus(422)->assertJsonValidationErrors('employee_id');
+        $this->postJson('/api/admin/users', [...$ok, 'employee_id' => '9200'])->assertStatus(422)->assertJsonValidationErrors('employee_id');
         $this->postJson('/api/admin/users', [...$ok, 'email' => 'TAKEN@eljin.example'])->assertStatus(422)->assertJsonValidationErrors('email');
         $this->postJson('/api/admin/users', [...$ok, 'role' => 'superadmin'])->assertStatus(422)->assertJsonValidationErrors('role');
         $this->postJson('/api/admin/users', [...$ok, 'status' => 'deleted'])->assertStatus(422)->assertJsonValidationErrors('status');
@@ -100,7 +100,7 @@ class AdminApiTest extends ApiTestCase
 
         // Extra fields (a chosen password, HR data, flags) are ignored, not stored.
         $this->postJson('/api/admin/users', [...$ok, 'password' => 'ChosenPassword123', 'is_sample' => true, 'department' => 'Finance', 'salary' => 1, 'id' => 1])->assertCreated();
-        $user = User::where('employee_id', 'EMP-9201')->firstOrFail();
+        $user = User::where('employee_id', '9201')->firstOrFail();
         $this->assertFalse(\Hash::check('ChosenPassword123', $user->password));
         $this->assertFalse($user->is_sample);
         $this->assertNotSame(1, $user->id);
@@ -109,16 +109,16 @@ class AdminApiTest extends ApiTestCase
     public function test_user_list_filters_search_sort_and_validation(): void
     {
         $this->admin();
-        $this->makeUser('hr', ['employee_id' => 'EMP-9300', 'email' => 'hr.person@eljin.example']);
-        $suspended = $this->makeUser('employee', ['employee_id' => 'EMP-9301', 'email' => 'sus@eljin.example']);
+        $this->makeUser('hr', ['employee_id' => '9300', 'email' => 'hr.person@eljin.example']);
+        $suspended = $this->makeUser('employee', ['employee_id' => '9301', 'email' => 'sus@eljin.example']);
         $suspended->forceFill(['status' => 'suspended'])->save();
 
         $ids = fn (string $q) => collect($this->getJson("/api/admin/users{$q}")->assertOk()->json('data'))->pluck('employee_id')->all();
 
-        $this->assertSame(['EMP-9301'], $ids('?status=suspended'));
-        $this->assertSame(['EMP-9300'], $ids('?role=hr'));
-        $this->assertSame(['EMP-9300'], $ids('?search=hr.person'));
-        $this->assertSame(['EMP-9300', 'EMP-9301'], array_values(array_intersect($ids('?sort=employee_id&direction=asc'), ['EMP-9300', 'EMP-9301'])));
+        $this->assertSame(['9301'], $ids('?status=suspended'));
+        $this->assertSame(['9300'], $ids('?role=hr'));
+        $this->assertSame(['9300'], $ids('?search=hr.person'));
+        $this->assertSame(['9300', '9301'], array_values(array_intersect($ids('?sort=employee_id&direction=asc'), ['9300', '9301'])));
         $this->getJson('/api/admin/users?sort=password')->assertStatus(422);
         $this->getJson('/api/admin/users?status=pwned')->assertStatus(422);
         $this->getJson('/api/admin/users?per_page=500')->assertStatus(422);
@@ -131,7 +131,7 @@ class AdminApiTest extends ApiTestCase
     public function test_user_detail_shows_access_summary_and_account_activity(): void
     {
         $this->admin();
-        $target = $this->makeUser('hr', ['employee_id' => 'EMP-9400']);
+        $target = $this->makeUser('hr', ['employee_id' => '9400']);
         $target->activityLogs()->forceCreate(['user_id' => $target->id, 'activity_type' => 'login', 'description' => 'Signed in to the portal']);
 
         $response = $this->getJson("/api/admin/users/{$target->id}")->assertOk();
@@ -145,19 +145,19 @@ class AdminApiTest extends ApiTestCase
     public function test_status_changes_are_enforced_on_sign_in_and_end_sessions(): void
     {
         $this->admin();
-        $target = $this->makeUser('employee', ['employee_id' => 'EMP-9500']);
+        $target = $this->makeUser('employee', ['employee_id' => '9500']);
         DB::table('sessions')->insert(['id' => 'abc', 'user_id' => $target->id, 'payload' => '', 'last_activity' => time()]);
 
         foreach (['suspended', 'inactive', 'pending'] as $status) {
             $this->patchJson("/api/admin/users/{$target->id}/status", ['status' => $status])->assertOk()->assertJsonPath('data.status', $status);
-            $this->postJson('/api/auth/login', ['identifier' => 'EMP-9500', 'password' => 'DemoOnly123!'])->assertStatus(403);
+            $this->postJson('/api/auth/login', ['identifier' => '9500', 'password' => 'DemoOnly123!'])->assertStatus(403);
             $this->assertFalse($target->fresh()->hasPermission('portal.view'));
         }
         $this->assertSame(0, DB::table('sessions')->where('user_id', $target->id)->count());
-        $this->assertDatabaseHas('audit_logs', ['action' => 'USER_DISABLED', 'target_label' => 'EMP-9500']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'USER_DISABLED', 'target_label' => '9500']);
 
         $this->patchJson("/api/admin/users/{$target->id}/status", ['status' => 'active'])->assertOk();
-        $this->postJson('/api/auth/login', ['identifier' => 'EMP-9500', 'password' => 'DemoOnly123!'])->assertOk();
+        $this->postJson('/api/auth/login', ['identifier' => '9500', 'password' => 'DemoOnly123!'])->assertOk();
         $this->actingAs($this->makeUser('admin'));
         $this->patchJson("/api/admin/users/{$target->id}/status", ['status' => 'banned'])->assertStatus(422);
     }
@@ -255,12 +255,12 @@ class AdminApiTest extends ApiTestCase
     public function test_email_update_is_validated_and_the_employee_id_is_immutable(): void
     {
         $this->admin();
-        $target = $this->makeUser('employee', ['employee_id' => 'EMP-9600']);
+        $target = $this->makeUser('employee', ['employee_id' => '9600']);
         $this->makeUser('employee', ['email' => 'busy@eljin.example']);
 
-        $this->putJson("/api/admin/users/{$target->id}", ['email' => 'Changed@Eljin.example', 'employee_id' => 'EMP-0000', 'status' => 'suspended', 'roles' => ['admin']])->assertOk()->assertJsonPath('data.email', 'changed@eljin.example');
+        $this->putJson("/api/admin/users/{$target->id}", ['email' => 'Changed@Eljin.example', 'employee_id' => '0000', 'status' => 'suspended', 'roles' => ['admin']])->assertOk()->assertJsonPath('data.email', 'changed@eljin.example');
         $fresh = $target->fresh();
-        $this->assertSame('EMP-9600', $fresh->employee_id);
+        $this->assertSame('9600', $fresh->employee_id);
         $this->assertTrue($fresh->isActive());
         $this->assertSame(['employee'], $fresh->roleNames());
         $this->putJson("/api/admin/users/{$target->id}", ['email' => 'BUSY@eljin.example'])->assertStatus(422)->assertJsonValidationErrors('email');
@@ -296,9 +296,9 @@ class AdminApiTest extends ApiTestCase
     public function test_audit_entries_are_append_only_and_searchable(): void
     {
         $admin = $this->admin();
-        $target = $this->makeUser('employee', ['employee_id' => 'EMP-9700']);
+        $target = $this->makeUser('employee', ['employee_id' => '9700']);
         $this->postJson("/api/admin/users/{$target->id}/roles", ['role' => 'it'])->assertOk();
-        $this->postJson('/api/admin/users', ['employee_id' => 'EMP-9701', 'email' => 'a97@eljin.example', 'role' => 'employee', 'status' => 'pending'])->assertCreated();
+        $this->postJson('/api/admin/users', ['employee_id' => '9701', 'email' => 'a97@eljin.example', 'role' => 'employee', 'status' => 'pending'])->assertCreated();
 
         $log = $this->getJson('/api/admin/activity-log')->assertOk();
         $this->assertSame(['USER_CREATED', 'ROLE_ASSIGNED'], collect($log->json('data'))->pluck('action')->all());
@@ -309,7 +309,7 @@ class AdminApiTest extends ApiTestCase
         $this->assertNotNull($first['ip_address']);
         $this->assertSame(['ROLE_ASSIGNED'], collect($this->getJson('/api/admin/activity-log?action=ROLE_ASSIGNED')->json('data'))->pluck('action')->all());
         $this->assertCount(2, $this->getJson('/api/admin/activity-log?module=users')->json('data'));
-        $this->assertCount(1, $this->getJson('/api/admin/activity-log?search=EMP-9701')->json('data'));
+        $this->assertCount(1, $this->getJson('/api/admin/activity-log?search=9701')->json('data'));
         $this->assertCount(0, $this->getJson('/api/admin/activity-log?from='.now()->addDay()->toDateString())->json('data'));
         $this->getJson('/api/admin/activity-log?result=weird')->assertStatus(422);
         $this->getJson('/api/admin/activity-log?sort=actor_label')->assertStatus(422);
@@ -447,8 +447,8 @@ class AdminApiTest extends ApiTestCase
 
     public function test_staff_review_lists_filter_by_category_requester_and_status_with_role_limits(): void
     {
-        $alice = $this->makeUser('employee', ['employee_id' => 'EMP-9800']);
-        $bob = $this->makeUser('employee', ['employee_id' => 'EMP-9801']);
+        $alice = $this->makeUser('employee', ['employee_id' => '9800']);
+        $bob = $this->makeUser('employee', ['employee_id' => '9801']);
         $hrType = RequestType::factory()->create(['category' => RequestCategory::Hr]);
         $itType = RequestType::factory()->create(['category' => RequestCategory::It]);
         $a = EmployeeRequest::factory()->forUser($alice)->create(['request_type_id' => $hrType->id, 'subject' => 'HR one']);
@@ -457,10 +457,10 @@ class AdminApiTest extends ApiTestCase
         $this->actingAs($this->makeUser('hr'));
         $subjects = fn (string $q) => collect($this->getJson("/api/requests?scope=review{$q}")->assertOk()->json('data'))->pluck('subject')->all();
         $this->assertSame(['HR one'], $subjects(''), 'HR sees only HR-type requests');
-        $this->assertSame(['HR one'], $subjects('&requester=EMP-9800'));
-        $this->assertSame([], $subjects('&requester=EMP-9801'));
+        $this->assertSame(['HR one'], $subjects('&requester=9800'));
+        $this->assertSame([], $subjects('&requester=9801'));
         $first = $this->getJson('/api/requests?scope=review')->json('data.0');
-        $this->assertSame('EMP-9800', $first['requester']);
+        $this->assertSame('9800', $first['requester']);
 
         $this->actingAs($this->makeUser('admin'));
         $this->assertEqualsCanonicalizing(['HR one', 'IT one'], $subjects(''));
@@ -480,19 +480,19 @@ class AdminApiTest extends ApiTestCase
 
     public function test_it_staff_assign_and_update_tickets_and_the_requester_is_told(): void
     {
-        $owner = $this->makeUser('employee', ['employee_id' => 'EMP-9900']);
+        $owner = $this->makeUser('employee', ['employee_id' => '9900']);
         $ticket = HelpdeskTicket::factory()->forUser($owner)->create();
-        $it = $this->makeUser('it', ['employee_id' => 'EMP-9901']);
+        $it = $this->makeUser('it', ['employee_id' => '9901']);
         $this->actingAs($it);
 
-        $this->patchJson("/api/helpdesk/tickets/{$ticket->id}", ['assigned_to' => 'EMP-9901', 'priority' => 'high', 'status' => 'open'])->assertOk()
-            ->assertJsonPath('data.assigned_to', 'EMP-9901')->assertJsonPath('data.priority', 'high')->assertJsonPath('data.status', 'open')->assertJsonPath('data.requester', 'EMP-9900');
+        $this->patchJson("/api/helpdesk/tickets/{$ticket->id}", ['assigned_to' => '9901', 'priority' => 'high', 'status' => 'open'])->assertOk()
+            ->assertJsonPath('data.assigned_to', '9901')->assertJsonPath('data.priority', 'high')->assertJsonPath('data.status', 'open')->assertJsonPath('data.requester', '9900');
         $this->patchJson("/api/helpdesk/tickets/{$ticket->id}", ['status' => 'resolved'])->assertOk();
         $this->assertNotNull($ticket->fresh()->resolved_at);
         $this->patchJson("/api/helpdesk/tickets/{$ticket->id}", ['status' => 'open'])->assertOk(); // reopen
         $this->assertNull($ticket->fresh()->resolved_at);
         $this->patchJson("/api/helpdesk/tickets/{$ticket->id}", ['status' => 'exploded'])->assertStatus(422);
-        $this->patchJson("/api/helpdesk/tickets/{$ticket->id}", ['assigned_to' => 'EMP-9900'])->assertStatus(422)->assertJsonValidationErrors('assigned_to'); // an employee cannot be assignee
+        $this->patchJson("/api/helpdesk/tickets/{$ticket->id}", ['assigned_to' => '9900'])->assertStatus(422)->assertJsonValidationErrors('assigned_to'); // an employee cannot be assignee
         $this->patchJson("/api/helpdesk/tickets/{$ticket->id}", ['assigned_to' => 'EMP-NOPE'])->assertStatus(422);
         $this->patchJson("/api/helpdesk/tickets/{$ticket->id}", ['subject' => 'Hijacked', 'user_id' => $it->id])->assertOk();
         $fresh = $ticket->fresh();
@@ -513,7 +513,7 @@ class AdminApiTest extends ApiTestCase
     public function test_admin_sends_in_portal_notifications_to_an_audience(): void
     {
         $this->admin();
-        $employee = $this->makeUser('employee', ['employee_id' => 'EMP-9950']);
+        $employee = $this->makeUser('employee', ['employee_id' => '9950']);
         $hr = $this->makeUser('hr');
         $suspended = $this->makeUser('hr');
         $suspended->forceFill(['status' => 'suspended'])->save();
@@ -523,7 +523,7 @@ class AdminApiTest extends ApiTestCase
         $this->assertSame(0, PortalNotification::where('user_id', $suspended->id)->count(), 'only active accounts');
         $this->postJson('/api/admin/notifications', ['type' => 'system', 'title' => 'Hello', 'message' => 'Everyone', 'audience' => 'all'])->assertCreated();
         $this->assertSame(1, PortalNotification::where('user_id', $employee->id)->count());
-        $this->postJson('/api/admin/notifications', ['type' => 'system', 'title' => 'One', 'message' => 'Just you', 'audience' => 'user', 'employee_id' => 'EMP-9950'])->assertCreated()->assertJsonPath('data.delivered', 1);
+        $this->postJson('/api/admin/notifications', ['type' => 'system', 'title' => 'One', 'message' => 'Just you', 'audience' => 'user', 'employee_id' => '9950'])->assertCreated()->assertJsonPath('data.delivered', 1);
 
         $this->postJson('/api/admin/notifications', ['type' => 'system', 'title' => 'x', 'message' => 'y', 'audience' => 'user', 'employee_id' => 'EMP-NOPE'])->assertStatus(422)->assertJsonValidationErrors('employee_id');
         foreach (['https://evil.example', '//evil.example', 'javascript:alert(1)', 'announcements/1'] as $link) {
@@ -615,29 +615,29 @@ class AdminApiTest extends ApiTestCase
     public function test_create_admin_command_prompts_for_everything_and_hashes_the_password(): void
     {
         $this->artisan('portal:create-admin')
-            ->expectsQuestion('Employee ID', 'EMP-7777')
+            ->expectsQuestion('Employee ID', '7777')
             ->expectsQuestion('Company email', 'First.Admin@Eljin.example')
             ->expectsQuestion('Password (at least 12 characters; hidden)', 'A-Long-Passphrase-1')
             ->expectsQuestion('Repeat the password', 'A-Long-Passphrase-1')
             ->assertSuccessful();
 
-        $user = User::where('employee_id', 'EMP-7777')->firstOrFail();
+        $user = User::where('employee_id', '7777')->firstOrFail();
         $this->assertSame(['admin'], $user->roleNames());
         $this->assertTrue($user->isActive());
         $this->assertSame('first.admin@eljin.example', $user->email);
         $this->assertTrue(\Hash::check('A-Long-Passphrase-1', $user->password));
         $this->assertStringNotContainsString('A-Long-Passphrase', json_encode(AuditLog::all()));
-        $this->postJson('/api/auth/login', ['identifier' => 'EMP-7777', 'password' => 'A-Long-Passphrase-1'])->assertOk()->assertJsonPath('data.roles', ['admin']);
+        $this->postJson('/api/auth/login', ['identifier' => '7777', 'password' => 'A-Long-Passphrase-1'])->assertOk()->assertJsonPath('data.roles', ['admin']);
     }
 
     public function test_create_admin_command_rejects_short_or_mismatched_passwords_and_duplicates(): void
     {
-        $this->artisan('portal:create-admin')->expectsQuestion('Employee ID', 'EMP-7778')->expectsQuestion('Company email', 'a@eljin.example')
+        $this->artisan('portal:create-admin')->expectsQuestion('Employee ID', '7778')->expectsQuestion('Company email', 'a@eljin.example')
             ->expectsQuestion('Password (at least 12 characters; hidden)', 'short')->assertFailed();
-        $this->artisan('portal:create-admin')->expectsQuestion('Employee ID', 'EMP-7778')->expectsQuestion('Company email', 'a@eljin.example')
+        $this->artisan('portal:create-admin')->expectsQuestion('Employee ID', '7778')->expectsQuestion('Company email', 'a@eljin.example')
             ->expectsQuestion('Password (at least 12 characters; hidden)', 'A-Long-Passphrase-1')->expectsQuestion('Repeat the password', 'different-passphrase')->assertFailed();
-        $this->makeUser('employee', ['employee_id' => 'EMP-7779']);
-        $this->artisan('portal:create-admin', ['employee_id' => 'EMP-7779', 'email' => 'b@eljin.example'])->assertFailed();
+        $this->makeUser('employee', ['employee_id' => '7779']);
+        $this->artisan('portal:create-admin', ['employee_id' => '7779', 'email' => 'b@eljin.example'])->assertFailed();
         $this->assertSame(1, User::count());
     }
 }

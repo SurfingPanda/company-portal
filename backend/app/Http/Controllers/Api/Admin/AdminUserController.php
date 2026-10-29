@@ -118,6 +118,7 @@ class AdminUserController extends ApiController
         return [
             'user' => ['id' => $user->id, 'employee_id' => $user->employee_id, 'email' => $user->email, 'roles' => $user->roleNames(), 'status' => $user->status->value],
             'from_roles' => RolePermissions::forRoles($user->roleNames()),
+            'from_department' => $user->departmentPermissionNames(),
             'granted' => $user->grantedPermissionNames(),
             'catalog' => RolePermissions::grantableCatalog(),
         ];

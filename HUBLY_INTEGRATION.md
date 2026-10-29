@@ -22,11 +22,11 @@ The scheduler must run (`php artisan schedule:work` locally, or the `schedule:ru
 { "event": "ticket.created", "ticket_number": "INC-00012", "external_id": null, "sent_at": "2026-10-20T08:15:00+00:00",
   "ticket": { "subject": "...", "description": "...", "category": "hardware", "type": "incident", "priority": "high",
               "location": null, "device": null, "operating_system": null, "asset_tag": null, "created_at": "..." },
-  "requester": { "employee_id": "EMP-0007", "name": "Maria Santos", "email": "maria@...", "department": "Sales", "job_title": "..." } }
+  "requester": { "employee_id": "0007", "name": "Maria Santos", "email": "maria@...", "department": "Sales", "job_title": "..." } }
 ```
 Respond with the new work order number: `{ "external_id": "WO00000042" }` (the portal shows it and sends it on later events).
 
-`ticket.reply` (employee wrote again): `{ "event": "ticket.reply", "ticket_number": "...", "external_id": "...", "reply": { "message": "...", "author": "EMP-0007", "created_at": "..." } }` -> add as a requester note.
+`ticket.reply` (employee wrote again): `{ "event": "ticket.reply", "ticket_number": "...", "external_id": "...", "reply": { "message": "...", "author": "0007", "created_at": "..." } }` -> add as a requester note.
 
 `ticket.cancelled`: `{ "event": "ticket.cancelled", "ticket_number": "...", "external_id": "..." }` -> cancel the work order.
 

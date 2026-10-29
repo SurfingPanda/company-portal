@@ -74,7 +74,7 @@ class PersonalInfoApiTest extends ApiTestCase
         $this->actingAs($employee);
         $this->putJson('/api/profile/personal', ['city' => 'Cebu City', 'emergency_contacts' => [$this->contact()]])->assertOk();
         $entry = DirectoryEntry::query()->forceCreate(['employee_id' => $employee->employee_id, 'user_id' => $employee->id, 'display_name' => 'Pat Doe', 'source' => 'manual', 'verification' => 'unverified']);
-        $noAccount = DirectoryEntry::query()->forceCreate(['employee_id' => 'EMP-8001', 'display_name' => 'No Login', 'source' => 'manual', 'verification' => 'unverified']);
+        $noAccount = DirectoryEntry::query()->forceCreate(['employee_id' => '8001', 'display_name' => 'No Login', 'source' => 'manual', 'verification' => 'unverified']);
 
         foreach (['employee', 'manager', 'it'] as $role) {
             $this->actingAs($this->makeUser($role));

@@ -25,9 +25,9 @@ class PasswordLinkApiTest extends ApiTestCase
     private function createUser(string $status = 'pending'): User
     {
         $this->actingAs($this->makeUser('admin'));
-        $this->postJson('/api/admin/users', ['employee_id' => 'EMP-0900', 'email' => 'new.person@eljin.example', 'role' => 'employee', 'status' => $status])->assertCreated();
+        $this->postJson('/api/admin/users', ['employee_id' => '0900', 'email' => 'new.person@eljin.example', 'role' => 'employee', 'status' => $status])->assertCreated();
 
-        return User::where('employee_id', 'EMP-0900')->firstOrFail();
+        return User::where('employee_id', '0900')->firstOrFail();
     }
 
     public function test_creating_a_user_emails_an_activation_link_that_sets_the_password_and_activates_the_account(): void
@@ -49,7 +49,7 @@ class PasswordLinkApiTest extends ApiTestCase
         $this->assertSame(0, PasswordLink::count());
 
         $this->app['auth']->forgetGuards();
-        $this->postJson('/api/auth/login', ['identifier' => 'EMP-0900', 'password' => self::NEW_PASSWORD])->assertOk();
+        $this->postJson('/api/auth/login', ['identifier' => '0900', 'password' => self::NEW_PASSWORD])->assertOk();
     }
 
     public function test_a_link_works_once_and_unknown_or_weak_input_is_refused(): void
@@ -90,7 +90,7 @@ class PasswordLinkApiTest extends ApiTestCase
     {
         Mail::fake();
         $user = $this->makeUser('employee');
-        $unknown = $this->postJson('/api/auth/forgot-password', ['identifier' => 'EMP-9999'])->assertStatus(202)->json();
+        $unknown = $this->postJson('/api/auth/forgot-password', ['identifier' => '9999'])->assertStatus(202)->json();
         Mail::assertNothingSent();
 
         $known = $this->postJson('/api/auth/forgot-password', ['identifier' => $user->email])->assertStatus(202)->json();
@@ -129,7 +129,7 @@ class PasswordLinkApiTest extends ApiTestCase
 
         $codes = [];
         for ($i = 0; $i < 7; $i++) {
-            $codes[] = $this->postJson('/api/auth/forgot-password', ['identifier' => 'EMP-9999'])->status();
+            $codes[] = $this->postJson('/api/auth/forgot-password', ['identifier' => '9999'])->status();
         }
         $this->assertContains(429, $codes);
     }
@@ -157,7 +157,7 @@ class PasswordLinkApiTest extends ApiTestCase
     {
         Mail::shouldReceive('to')->andThrow(new \RuntimeException('smtp down'));
         $this->actingAs($this->makeUser('admin'));
-        $this->postJson('/api/admin/users', ['employee_id' => 'EMP-0901', 'email' => 'x.y@eljin.example', 'role' => 'employee', 'status' => 'pending'])->assertCreated();
-        $this->assertNotNull(User::where('employee_id', 'EMP-0901')->first());
+        $this->postJson('/api/admin/users', ['employee_id' => '0901', 'email' => 'x.y@eljin.example', 'role' => 'employee', 'status' => 'pending'])->assertCreated();
+        $this->assertNotNull(User::where('employee_id', '0901')->first());
     }
 }

@@ -15,7 +15,7 @@ class ReportsApiTest extends ApiTestCase
         static $n = 0;
         $n++;
         $e = new DirectoryEntry(['display_name' => "Person {$n}", 'employment_status' => 'active']);
-        $e->forceFill(['employee_id' => "EMP-9{$n}", 'source' => 'manual', ...$attributes])->save();
+        $e->forceFill(['employee_id' => str_pad((string) (9000 + $n), 4, '0', STR_PAD_LEFT), 'source' => 'manual', ...$attributes])->save();
 
         return $e;
     }

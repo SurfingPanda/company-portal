@@ -55,6 +55,15 @@ final class RolePermissions
         return array_keys($permissions);
     }
 
+    /** HR membership comes only from the employee's HR-maintained directory record. */
+    public static function forDepartment(?string $code, ?string $name): array
+    {
+        $name = preg_replace('/[\s_-]+/', ' ', strtolower(trim($name ?? '')));
+        $isHr = strtoupper(trim($code ?? '')) === 'HR' || in_array($name, ['hr', 'human resources', 'human resources department'], true);
+
+        return $isHr ? ['hr.company.manage', 'hr.company.publish'] : [];
+    }
+
     /** What each system role is for. Roles are defined in code (not editable in the UI) so permissions cannot be silently widened. */
     public const DESCRIPTIONS = [
         'employee' => 'Every portal user. Uses the employee-facing portal: own requests, tickets, applications and preferences.',

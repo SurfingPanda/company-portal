@@ -121,7 +121,7 @@ class AdminDirectoryController extends AdminCrudController
         // The employee ID is the stable link and is chosen once, on creation.
 
         return [
-            'employee_id' => $creating ? ['required', 'string', 'regex:/^[A-Za-z0-9][A-Za-z0-9_\-]{2,31}$/', Rule::unique('directory_entries', 'employee_id')] : ['prohibited'],
+            'employee_id' => $creating ? ['required', 'string', 'regex:/\A[0-9]{4}\z/', Rule::unique('directory_entries', 'employee_id')] : ['prohibited'],
             'display_name' => [$creating ? 'required' : 'sometimes', 'string', 'max:120'],
             'job_title' => ['sometimes', 'nullable', 'string', 'max:120'],
             'department_id' => ['sometimes', 'nullable', 'integer', Rule::exists('departments', 'id')],

@@ -1,4 +1,3 @@
-import { ADMIN_AREA_PERMISSIONS } from '@/auth/permissions'
 import type { NavItem } from '@/types'
 
 /** Single source of truth for primary navigation (desktop, mobile and footer). */
@@ -10,8 +9,7 @@ export const navigationItems: NavItem[] = [
   { label: 'Documents', href: '/documents' },
   { label: 'Policies', href: '/policies' },
   { label: 'Calendar', href: '/calendar' },
-  // Appears for anyone who manages at least one portal module (HR, IT and administrators); the admin area then shows only their modules.
-  { label: 'Administration', href: '/admin', anyPermission: ADMIN_AREA_PERMISSIONS },
+  { label: 'User Administration', href: '/user-administration', permission: 'users.manage' },
 ]
 
 export const supportLinks: NavItem[] = [

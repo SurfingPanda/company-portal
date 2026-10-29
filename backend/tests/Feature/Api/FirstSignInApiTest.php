@@ -32,9 +32,9 @@ class FirstSignInApiTest extends ApiTestCase
     {
         Mail::fake();
         $active = $this->makeUser();
-        $this->pending(['employee_id' => 'EMP-7001']);
+        $this->pending(['employee_id' => '7001']);
 
-        foreach ([$active->email, strtoupper($active->employee_id), 'nobody@eljin.example', 'EMP-0000'] as $identifier) {
+        foreach ([$active->email, strtoupper($active->employee_id), 'nobody@eljin.example', '0000'] as $identifier) {
             $this->postJson('/api/auth/identify', ['identifier' => $identifier])->assertOk()->assertExactJson(['data' => ['step' => 'password']]);
         }
         foreach ([$this->makeUser('employee', ['status' => UserStatus::Inactive])->email, $this->makeUser('employee', ['status' => UserStatus::Suspended])->email] as $identifier) {
@@ -42,7 +42,7 @@ class FirstSignInApiTest extends ApiTestCase
         }
         Mail::assertNothingSent();
 
-        $this->postJson('/api/auth/identify', ['identifier' => 'EMP-7001'])->assertOk()
+        $this->postJson('/api/auth/identify', ['identifier' => '7001'])->assertOk()
             ->assertJsonPath('data.step', 'setup')->assertJsonPath('data.email_hint', 'n***@eljin.example')->assertJsonPath('data.code_minutes', 15);
         $this->postJson('/api/auth/identify', ['identifier' => 'newbie@eljin.example'])->assertOk()->assertJsonPath('data.step', 'setup');
         Mail::assertSent(FirstSignInCodeMail::class, 1); // the second request within a minute does not send another

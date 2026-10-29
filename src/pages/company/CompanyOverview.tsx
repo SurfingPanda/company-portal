@@ -12,8 +12,13 @@ import { LocationList } from '@/components/company/LocationList'
 import { MissionVision } from '@/components/company/MissionVision'
 import { useAsync } from '@/hooks/useAsync'
 import { getCompanyOverview } from '@/services/companyService'
+import { Link } from 'react-router-dom'
+import { Pencil } from 'lucide-react'
+import { useAuthorization } from '@/auth/useAuthorization'
+import { Button } from '@/components/ui/button'
 
 export default function CompanyOverview() {
+  const { hasPermission } = useAuthorization()
   const { data, error, retry } = useAsync(getCompanyOverview, [])
 
   const pending = data
@@ -34,6 +39,7 @@ export default function CompanyOverview() {
       title="Company"
       description="Learn more about Eljin Corporation, our people, our organization, and the work we do."
       showPlaceholderNotice={pending}
+      actions={hasPermission('hr.company.manage') && <Button asChild><Link to="/company/edit"><Pencil aria-hidden="true" />Edit Company Information</Link></Button>}
     >
       <CompanyContent data={data} error={error} onRetry={retry}>
         {({ profile, milestones, leadership, departments, locations }) => (

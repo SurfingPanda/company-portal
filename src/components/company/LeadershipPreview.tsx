@@ -2,12 +2,15 @@ import { UserRound } from 'lucide-react'
 import { PlaceholderTag } from '@/components/company/ContentStatus'
 import { cn } from '@/lib/utils'
 import type { LeadershipMember } from '@/types/company'
+import { Link } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
 
 interface LeadershipPreviewProps {
   members: LeadershipMember[]
   limit?: number
   /** Show each person's biography (full Leadership page). */
   showBiography?: boolean
+  editable?: boolean
 }
 
 function LeaderPhoto({ member }: { member: LeadershipMember }) {
@@ -23,11 +26,11 @@ function LeaderPhoto({ member }: { member: LeadershipMember }) {
 }
 
 /** Restrained list of leaders: photo, name, position and optional biography. */
-export function LeadershipPreview({ members, limit, showBiography = false }: LeadershipPreviewProps) {
+export function LeadershipPreview({ members, limit, showBiography = false, editable = false }: LeadershipPreviewProps) {
   const items = limit ? members.slice(0, limit) : members
 
   return (
-    <ul className="grid border-l border-t bg-white md:grid-cols-2">
+    <ul className={cn('grid border-l border-t bg-white', items.length > 1 && 'md:grid-cols-2')}>
       {items.map((member) => {
         const placeholder = member.status === 'placeholder'
         return (
@@ -45,10 +48,11 @@ export function LeadershipPreview({ members, limit, showBiography = false }: Lea
                 {member.department && <span className="text-muted-foreground"> · {member.department}</span>}
               </p>
               {showBiography && member.biography && (
-                <p className={cn('mt-2 text-sm leading-relaxed', placeholder ? 'italic text-muted-foreground' : 'text-foreground/80')}>
+                <p className={cn('mt-2 whitespace-pre-line text-sm leading-relaxed', placeholder ? 'italic text-muted-foreground' : 'text-foreground/80')}>
                   {member.biography}
                 </p>
               )}
+              {editable && <Button asChild variant="outline" size="sm" className="mt-3 bg-white"><Link to={`/company/leadership/manage/${member.id}/edit`}>Edit profile</Link></Button>}
             </div>
           </li>
         )

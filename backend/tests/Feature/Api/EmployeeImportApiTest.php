@@ -33,23 +33,23 @@ class EmployeeImportApiTest extends ApiTestCase
         $this->hrUser();
         Department::query()->forceCreate(['name' => 'Finance', 'status' => 'published']);
         CompanyLocation::query()->forceCreate(['name' => 'Head Office', 'status' => 'published']);
-        DirectoryEntry::query()->forceCreate(['employee_id' => 'EMP-1000', 'display_name' => 'Already Here', 'company_email' => 'here@eljin.example', 'source' => 'manual', 'verification' => 'unverified']);
+        DirectoryEntry::query()->forceCreate(['employee_id' => '1000', 'display_name' => 'Already Here', 'company_email' => 'here@eljin.example', 'source' => 'manual', 'verification' => 'unverified']);
 
         $file = $this->csv([
-            'EMP-2001,Ana Cruz,ana@eljin.example,Accountant,finance,Head Office,active,regular,2024-05-06,EMP-2002,0917 123 4567,manager',
-            'EMP-2002,Ben Lim,ben@eljin.example,Lead,Finance,,,,,,,',
-            'EMP-1000,Already Here,here@eljin.example,,,,,,,,,',
-            'EMP-2003,Bad Dept,bad@eljin.example,,Nowhere,,,,,,,',
-            'EMP-2004,,notanemail,,,,sleeping,,17/03/2025,,,admin',
-            'EMP-2002,Dup Id,dup@eljin.example,,,,,,,,,',
-            'EMP-2005,Dup Mail,ana@eljin.example,,,,,,,,,',
-            'EMP-2006,Orphan Mgr,orphan@eljin.example,,,,,,,GHOST-1,,',
+            '2001,Ana Cruz,ana@eljin.example,Accountant,finance,Head Office,active,regular,2024-05-06,2002,0917 123 4567,manager',
+            '2002,Ben Lim,ben@eljin.example,Lead,Finance,,,,,,,',
+            '1000,Already Here,here@eljin.example,,,,,,,,,',
+            '2003,Bad Dept,bad@eljin.example,,Nowhere,,,,,,,',
+            '2004,,notanemail,,,,sleeping,,17/03/2025,,,admin',
+            '2002,Dup Id,dup@eljin.example,,,,,,,,,',
+            '2005,Dup Mail,ana@eljin.example,,,,,,,,,',
+            '2006,Orphan Mgr,orphan@eljin.example,,,,,,,GHOST-1,,',
         ]);
         $data = $this->post('/api/admin/hr/employees/import/preview', ['file' => $file])->assertOk()->json('data');
 
         $this->assertSame(8, $data['total']);
         $this->assertSame(2, $data['ready']);
-        $this->assertSame(['EMP-1000'], array_column($data['existing'], 'employee_id'));
+        $this->assertSame(['1000'], array_column($data['existing'], 'employee_id'));
         $byLine = collect($data['errors'])->keyBy('line');
         $this->assertStringContainsString('Unknown department "Nowhere"', $byLine[5]['messages'][0]);
         $this->assertGreaterThanOrEqual(4, count($byLine[6]['messages'])); // name, email, status, date, role
@@ -57,7 +57,7 @@ class EmployeeImportApiTest extends ApiTestCase
         $this->assertStringContainsString('Company email is repeated', implode(' ', $byLine[8]['messages']));
         $this->assertStringContainsString('was not found', implode(' ', $byLine[9]['messages']));
         $this->assertSame(1, DirectoryEntry::count(), 'a preview writes nothing');
-        $this->assertSame(0, User::where('employee_id', 'EMP-2001')->count());
+        $this->assertSame(0, User::where('employee_id', '2001')->count());
     }
 
     public function test_import_creates_entries_logins_roles_managers_and_hides_them_by_default(): void
@@ -68,20 +68,20 @@ class EmployeeImportApiTest extends ApiTestCase
         $loc = CompanyLocation::query()->forceCreate(['name' => 'Head Office', 'status' => 'published']);
 
         $file = $this->csv([
-            'EMP-2001,Ana Cruz,Ana@Eljin.example,Accountant,FINANCE,head office,On Leave,Part-Time,2024-05-06,EMP-2002,0917 123 4567,Manager',
-            'EMP-2002,Ben Lim,ben@eljin.example,Lead,Finance,,,,,,,Regular Employee',
+            '2001,Ana Cruz,Ana@Eljin.example,Accountant,FINANCE,head office,On Leave,Part-Time,2024-05-06,2002,0917 123 4567,Manager',
+            '2002,Ben Lim,ben@eljin.example,Lead,Finance,,,,,,,Regular Employee',
         ]);
         $done = $this->post('/api/admin/hr/employees/import', ['file' => $file, 'create_logins' => '1'])->assertOk()->json('data');
 
         $this->assertSame([2, 2, 0], [$done['created'], $done['logins_created'], count($done['failed'])]);
-        $ana = DirectoryEntry::where('employee_id', 'EMP-2001')->firstOrFail();
+        $ana = DirectoryEntry::where('employee_id', '2001')->firstOrFail();
         $this->assertSame([$dept->id, $loc->id, 'on_leave', 'part_time', '2024-05-06', 'ana@eljin.example'], [$ana->department_id, $ana->location_id, $ana->employment_status, $ana->employment_type, $ana->date_joined->toDateString(), $ana->company_email]);
         $this->assertFalse($ana->is_visible, 'imported employees stay hidden until HR shows them');
-        $this->assertSame(DirectoryEntry::where('employee_id', 'EMP-2002')->value('id'), $ana->manager_id, 'a manager may appear after the person in the file');
-        $this->assertSame(['manager'], User::where('employee_id', 'EMP-2001')->firstOrFail()->roleNames());
-        $this->assertSame(['employee'], User::where('employee_id', 'EMP-2002')->firstOrFail()->roleNames());
-        $this->assertSame('pending', User::where('employee_id', 'EMP-2001')->firstOrFail()->status->value);
-        $this->assertSame($ana->user_id, User::where('employee_id', 'EMP-2001')->value('id'));
+        $this->assertSame(DirectoryEntry::where('employee_id', '2002')->value('id'), $ana->manager_id, 'a manager may appear after the person in the file');
+        $this->assertSame(['manager'], User::where('employee_id', '2001')->firstOrFail()->roleNames());
+        $this->assertSame(['employee'], User::where('employee_id', '2002')->firstOrFail()->roleNames());
+        $this->assertSame('pending', User::where('employee_id', '2001')->firstOrFail()->status->value);
+        $this->assertSame($ana->user_id, User::where('employee_id', '2001')->value('id'));
         Mail::assertSent(PasswordLinkMail::class, 2);
         $this->assertDatabaseHas('audit_logs', ['action' => 'DIRECTORY_IMPORTED', 'actor_user_id' => $hr->id]);
     }
@@ -91,14 +91,14 @@ class EmployeeImportApiTest extends ApiTestCase
         Mail::fake();
         $this->hrUser();
         $file = fn () => $this->csv([
-            'EMP-3001,Good One,one@eljin.example,,,,,,,,,',
-            'EMP-3002,,broken,,,,,,,,,',
-            'EMP-3003,Good Two,two@eljin.example,,,,,,,,,',
+            '3001,Good One,one@eljin.example,,,,,,,,,',
+            '3002,,broken,,,,,,,,,',
+            '3003,Good Two,two@eljin.example,,,,,,,,,',
         ]);
 
         $first = $this->post('/api/admin/hr/employees/import', ['file' => $file(), 'create_logins' => '0'])->assertOk()->json('data');
         $this->assertSame([2, 0, 1], [$first['created'], $first['logins_created'], count($first['errors'])]);
-        $this->assertSame(0, User::whereIn('employee_id', ['EMP-3001', 'EMP-3003'])->count(), 'no logins when not asked for');
+        $this->assertSame(0, User::whereIn('employee_id', ['3001', '3003'])->count(), 'no logins when not asked for');
         Mail::assertNothingSent();
 
         $again = $this->post('/api/admin/hr/employees/import', ['file' => $file(), 'create_logins' => '0'])->assertOk()->json('data');
@@ -110,11 +110,11 @@ class EmployeeImportApiTest extends ApiTestCase
     {
         $this->hrUser();
         $loop = $this->csv([
-            'EMP-4001,A One,a@eljin.example,,,,,,,EMP-4002,,',
-            'EMP-4002,B Two,b@eljin.example,,,,,,,EMP-4003,,',
-            'EMP-4003,C Three,c@eljin.example,,,,,,,EMP-4001,,',
-            'EMP-4004,D Four,d@eljin.example,,,,,,,EMP-4004,,',
-            'EMP-4005,E Five,e@eljin.example,,,,,,,EMP-4001,,',
+            '4001,A One,a@eljin.example,,,,,,,4002,,',
+            '4002,B Two,b@eljin.example,,,,,,,4003,,',
+            '4003,C Three,c@eljin.example,,,,,,,4001,,',
+            '4004,D Four,d@eljin.example,,,,,,,4004,,',
+            '4005,E Five,e@eljin.example,,,,,,,4001,,',
         ]);
         $data = $this->post('/api/admin/hr/employees/import/preview', ['file' => $loop])->assertOk()->json('data');
         $this->assertSame(0, $data['ready'], 'looped rows are errors, and so is anyone whose manager is an error row');
@@ -131,12 +131,12 @@ class EmployeeImportApiTest extends ApiTestCase
     {
         Mail::fake();
         $this->hrUser();
-        $content = mb_convert_encoding("Employee ID;Name;Email;Position;Hire Date\nEMP-5001;José Peña;jose@eljin.example;Analyst;2023-01-02\n", 'Windows-1252', 'UTF-8');
+        $content = mb_convert_encoding("Employee ID;Name;Email;Position;Hire Date\n5001;José Peña;jose@eljin.example;Analyst;2023-01-02\n", 'Windows-1252', 'UTF-8');
         $file = UploadedFile::fake()->createWithContent('excel.csv', $content);
 
         $done = $this->post('/api/admin/hr/employees/import', ['file' => $file, 'create_logins' => '0'])->assertOk()->json('data');
         $this->assertSame(1, $done['created']);
-        $entry = DirectoryEntry::where('employee_id', 'EMP-5001')->firstOrFail();
+        $entry = DirectoryEntry::where('employee_id', '5001')->firstOrFail();
         $this->assertSame(['José Peña', 'Analyst', '2023-01-02'], [$entry->display_name, $entry->job_title, $entry->date_joined->toDateString()]);
     }
 
@@ -144,12 +144,12 @@ class EmployeeImportApiTest extends ApiTestCase
     {
         Mail::fake();
         $this->actingAs($this->makeUser('employee'));
-        $file = fn () => $this->csv(['EMP-6001,Some One,some@eljin.example,,,,,,,,,']);
+        $file = fn () => $this->csv(['6001,Some One,some@eljin.example,,,,,,,,,']);
         $this->post('/api/admin/hr/employees/import/preview', ['file' => $file()])->assertStatus(403);
         $this->post('/api/admin/hr/employees/import', ['file' => $file()])->assertStatus(403);
 
         $this->hrUser();
         $this->post('/api/admin/hr/employees/import', ['file' => $file(), 'create_logins' => '0', 'make_visible' => '1'])->assertOk();
-        $this->assertTrue(DirectoryEntry::where('employee_id', 'EMP-6001')->firstOrFail()->is_visible);
+        $this->assertTrue(DirectoryEntry::where('employee_id', '6001')->firstOrFail()->is_visible);
     }
 }

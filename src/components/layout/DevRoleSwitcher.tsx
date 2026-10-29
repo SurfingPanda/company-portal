@@ -13,7 +13,7 @@ export function DevRoleSwitcher() {
   const mockAuth = AUTH_MODE === 'mock'
   const current = user.roles[0]
   return (
-    <div className="fixed bottom-3 right-3 z-50 border border-dashed border-muted-foreground/60 bg-white px-3 py-2 text-xs shadow-sm">
+    <div className="mx-4 mb-3 ml-auto w-fit border border-dashed border-muted-foreground/60 bg-white px-3 py-2 text-xs shadow-sm sm:mr-6 lg:mr-10 2xl:mr-14">
       <label htmlFor="dev-role" className="block font-semibold uppercase tracking-wider text-muted-foreground">
         Dev only · auth: {AUTH_MODE} · data: {DATA_MODE}
       </label>

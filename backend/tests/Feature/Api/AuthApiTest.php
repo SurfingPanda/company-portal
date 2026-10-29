@@ -9,12 +9,12 @@ class AuthApiTest extends ApiTestCase
 {
     public function test_login_with_employee_id_returns_the_user_without_secrets(): void
     {
-        $user = $this->makeUser('hr', ['employee_id' => 'EMP-7001', 'email' => 'grace.ramos@eljin.example']);
+        $user = $this->makeUser('hr', ['employee_id' => '7001', 'email' => 'grace.ramos@eljin.example']);
 
-        $response = $this->postJson('/api/auth/login', ['identifier' => 'EMP-7001', 'password' => 'DemoOnly123!', 'remember' => true]);
+        $response = $this->postJson('/api/auth/login', ['identifier' => '7001', 'password' => 'DemoOnly123!', 'remember' => true]);
 
         $response->assertOk()
-            ->assertJsonPath('data.employee_id', 'EMP-7001')
+            ->assertJsonPath('data.employee_id', '7001')
             ->assertJsonPath('data.display_name', 'Grace Ramos')
             ->assertJsonPath('data.roles', ['hr'])
             ->assertJsonPath('data.account_status', 'active')
@@ -36,10 +36,10 @@ class AuthApiTest extends ApiTestCase
 
     public function test_invalid_credentials_are_a_generic_401(): void
     {
-        $this->makeUser('employee', ['employee_id' => 'EMP-7002']);
+        $this->makeUser('employee', ['employee_id' => '7002']);
 
-        $wrongPassword = $this->postJson('/api/auth/login', ['identifier' => 'EMP-7002', 'password' => 'wrong']);
-        $unknownUser = $this->postJson('/api/auth/login', ['identifier' => 'EMP-0000', 'password' => 'wrong']);
+        $wrongPassword = $this->postJson('/api/auth/login', ['identifier' => '7002', 'password' => 'wrong']);
+        $unknownUser = $this->postJson('/api/auth/login', ['identifier' => '0000', 'password' => 'wrong']);
 
         $wrongPassword->assertStatus(401);
         $unknownUser->assertStatus(401);
@@ -50,10 +50,10 @@ class AuthApiTest extends ApiTestCase
 
     public function test_inactive_account_cannot_sign_in(): void
     {
-        $user = $this->makeUser('employee', ['employee_id' => 'EMP-7003']);
+        $user = $this->makeUser('employee', ['employee_id' => '7003']);
         $user->forceFill(['status' => 'inactive'])->save();
 
-        $this->postJson('/api/auth/login', ['identifier' => 'EMP-7003', 'password' => 'DemoOnly123!'])->assertStatus(403);
+        $this->postJson('/api/auth/login', ['identifier' => '7003', 'password' => 'DemoOnly123!'])->assertStatus(403);
         $this->assertGuest();
     }
 
@@ -64,15 +64,15 @@ class AuthApiTest extends ApiTestCase
 
     public function test_login_is_rate_limited(): void
     {
-        $this->makeUser('employee', ['employee_id' => 'EMP-7004']);
-        RateLimiter::clear('login:emp-7004|127.0.0.1');
+        $this->makeUser('employee', ['employee_id' => '7004']);
+        RateLimiter::clear('login:7004|127.0.0.1');
 
         foreach (range(1, 5) as $i) {
-            $this->postJson('/api/auth/login', ['identifier' => 'EMP-7004', 'password' => 'wrong'])->assertStatus(401);
+            $this->postJson('/api/auth/login', ['identifier' => '7004', 'password' => 'wrong'])->assertStatus(401);
         }
 
         // Even the correct password is refused once the limit is hit.
-        $this->postJson('/api/auth/login', ['identifier' => 'EMP-7004', 'password' => 'DemoOnly123!'])->assertStatus(429)->assertHeader('Retry-After');
+        $this->postJson('/api/auth/login', ['identifier' => '7004', 'password' => 'DemoOnly123!'])->assertStatus(429)->assertHeader('Retry-After');
     }
 
     public function test_me_requires_authentication_and_returns_the_current_user(): void

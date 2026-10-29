@@ -4,6 +4,16 @@ import { toPaginated, type ApiPage } from '@/services/adapters/paginate'
 import type { ApiResponse } from '@/types/api'
 import type { DocumentAccessLevel, DocumentCategory, DocumentCategorySummary, DocumentFileType, DocumentQuery, DocumentResource } from '@/types/document'
 import type { PaginatedResponse } from '@/types/employee'
+import type { CreateDocumentInput } from '@/types/document'
+import { parseRichText, richTextToText } from '@/lib/richText'
+
+export async function createDocument(input: CreateDocumentInput): Promise<{ id: number }> {
+  return (await api.post<ApiResponse<{ id: number }>>('/api/admin/documents', input)).data
+}
+
+export async function getDocumentCreationCategories(): Promise<{ id: number; name: string }[]> {
+  return (await api.get<ApiResponse<{ id: number; name: string }[]>>('/api/admin/document-categories')).data
+}
 
 /**
  * Documents, Laravel adapter. Laravel filters by access level on the server, so a document the employee may not open is never
@@ -29,22 +39,26 @@ interface ApiDocument {
 const KNOWN = new Set<string>(documentCategories.map((c) => c.id))
 const formatSize = (bytes: number | null) => (bytes === null ? undefined : bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`)
 
-const toDocument = (d: ApiDocument): DocumentResource => ({
-  id: String(d.id),
-  title: d.title,
-  description: d.description ?? '',
-  category: (d.category && KNOWN.has(d.category.slug) ? d.category.slug : 'company') as DocumentCategory,
-  department: d.department ?? '',
-  fileType: (d.file_type ?? 'PDF') as DocumentFileType,
-  fileSize: formatSize(d.file_size),
-  version: d.version ?? undefined,
-  owner: d.owner ?? undefined,
-  updatedAt: (d.updated_at ?? d.published_at ?? '').slice(0, 10),
-  createdAt: (d.published_at ?? d.updated_at ?? '').slice(0, 10),
-  tags: [],
-  accessLevel: d.access_level,
-  isSample: d.is_sample,
-})
+const toDocument = (d: ApiDocument): DocumentResource => {
+  const descriptionDocument = parseRichText(d.description ?? '')
+  return {
+    id: String(d.id),
+    title: d.title,
+    description: descriptionDocument ? richTextToText(descriptionDocument) : d.description ?? '',
+    descriptionDocument: descriptionDocument ?? undefined,
+    category: (d.category && KNOWN.has(d.category.slug) ? d.category.slug : 'company') as DocumentCategory,
+    department: d.department ?? '',
+    fileType: (d.file_type ?? 'PDF') as DocumentFileType,
+    fileSize: formatSize(d.file_size),
+    version: d.version ?? undefined,
+    owner: d.owner ?? undefined,
+    updatedAt: (d.updated_at ?? d.published_at ?? '').slice(0, 10),
+    createdAt: (d.published_at ?? d.updated_at ?? '').slice(0, 10),
+    tags: [],
+    accessLevel: d.access_level,
+    isSample: d.is_sample,
+  }
+}
 
 const SORTS = { updated: ['updated_at', 'desc'], added: ['published_at', 'desc'], az: ['title', 'asc'], za: ['title', 'desc'] } as const
 

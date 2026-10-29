@@ -28,6 +28,8 @@ export const acknowledgePolicy = async (id: number, version: number): Promise<Po
 
 export const getAdminPolicies = (params: ListParams): Promise<AdminPage<AdminPolicy>> => adminApi.list<AdminPolicy>('/api/admin/policies', params)
 export const getAdminPolicy = (id: number | string) => adminApi.get<AdminPolicy>(`/api/admin/policies/${id}`)
+/** Audience choices use the employee-readable department list; policy access needs no HR administration permission. */
+export const getPolicyDepartments = async () => (await api.get<ApiResponse<{ id: number; name: string }[]>>('/api/company/departments')).data
 
 export interface PolicyInput {
   title: string

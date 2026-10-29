@@ -71,10 +71,10 @@ const rows: Row[] = [
 const slug = (value: string) => value.toLowerCase().replace(/[^a-z]/g, '')
 
 export const mockEmployees: Employee[] = rows.map(([firstName, lastName, department, position, location, status, phone], index) => {
-  const number = String(index + 1).padStart(3, '0')
+  const number = String(index + 1).padStart(4, '0')
   return {
     id: String(index + 1),
-    employeeId: `EMP-${number}`,
+    employeeId: number,
     firstName,
     lastName,
     department,

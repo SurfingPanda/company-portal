@@ -14,6 +14,18 @@ export type AnnouncementPriority = 'normal' | 'important' | 'urgent'
 
 export type AnnouncementStatus = 'published' | 'draft' | 'archived'
 
+export interface CreateAnnouncementInput {
+  title: string
+  summary: string
+  content: string
+  category: AnnouncementCategory
+  priority: AnnouncementPriority
+  status: 'published' | 'draft'
+  is_pinned: boolean
+  published_at: string | null
+  expires_at: string | null
+}
+
 /** Who an announcement is meant for. Only stored for now; the backend will decide visibility later. */
 export type AnnouncementAudience = 'all' | 'department' | 'role' | 'location'
 
@@ -23,7 +35,7 @@ export type AnnouncementAudience = 'all' | 'department' | 'role' | 'location'
  */
 export type AnnouncementBlock =
   | { type: 'heading'; text: string }
-  | { type: 'paragraph'; text: string }
+  | { type: 'paragraph'; text: string; document?: import('@tiptap/react').JSONContent }
   | { type: 'list'; items: string[] }
 
 export interface AnnouncementAttachment {

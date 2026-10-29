@@ -111,11 +111,11 @@ interface MockAccount {
  * not the job title. Real role assignment is done by the backend.
  */
 const MOCK_ACCOUNTS: MockAccount[] = [
-  { employeeId: 'EMP-0001', email: 'arvin.leano@eljin.example', profile: {}, roles: ['employee'] },
-  { employeeId: 'EMP-0002', email: 'ramon.aquino@eljin.example', roles: ['manager'], profile: { firstName: 'Ramon', lastName: 'Aquino', jobTitle: 'MIS Manager', directoryEmployeeId: 'EMP-010' } },
-  { employeeId: 'EMP-0003', email: 'grace.ramos@eljin.example', roles: ['hr'], profile: { firstName: 'Grace', lastName: 'Ramos', jobTitle: 'HR Manager', departmentName: 'Human Resources', directoryEmployeeId: 'EMP-011' } },
-  { employeeId: 'EMP-0004', email: 'carlo.mendoza@eljin.example', roles: ['it'], profile: { firstName: 'Carlo', lastName: 'Mendoza', jobTitle: 'Systems Administrator', directoryEmployeeId: 'EMP-006' } },
-  { employeeId: 'EMP-0005', email: 'portal.admin@eljin.example', roles: ['admin'], profile: { firstName: 'Portal', lastName: 'Administrator', jobTitle: 'Portal Administrator', directoryEmployeeId: undefined } },
+  { employeeId: '0001', email: 'arvin.leano@eljin.example', profile: {}, roles: ['employee'] },
+  { employeeId: '0002', email: 'ramon.aquino@eljin.example', roles: ['manager'], profile: { firstName: 'Ramon', lastName: 'Aquino', jobTitle: 'MIS Manager', directoryEmployeeId: '0010' } },
+  { employeeId: '0003', email: 'grace.ramos@eljin.example', roles: ['hr'], profile: { firstName: 'Grace', lastName: 'Ramos', jobTitle: 'HR Manager', departmentName: 'Human Resources', directoryEmployeeId: '0011' } },
+  { employeeId: '0004', email: 'carlo.mendoza@eljin.example', roles: ['it'], profile: { firstName: 'Carlo', lastName: 'Mendoza', jobTitle: 'Systems Administrator', directoryEmployeeId: '0006' } },
+  { employeeId: '0005', email: 'portal.admin@eljin.example', roles: ['admin'], profile: { firstName: 'Portal', lastName: 'Administrator', jobTitle: 'Portal Administrator', directoryEmployeeId: undefined } },
 ]
 
 const findAccount = (identifier: string) => {
@@ -132,8 +132,8 @@ async function buildMockUser(account: MockAccount): Promise<AuthenticatedUser> {
     employeeId: account.employeeId,
     workEmail: account.email,
     // Only the base sample user has personal contact details.
-    personalEmail: account.employeeId === 'EMP-0001' ? base.personalEmail : undefined,
-    mobileNumber: account.employeeId === 'EMP-0001' ? base.mobileNumber : undefined,
+    personalEmail: account.employeeId === '0001' ? base.personalEmail : undefined,
+    mobileNumber: account.employeeId === '0001' ? base.mobileNumber : undefined,
     roles: account.roles,
     permissions: undefined,
   }

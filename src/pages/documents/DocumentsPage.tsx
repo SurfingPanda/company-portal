@@ -1,4 +1,7 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { Plus } from 'lucide-react'
+import { useAuthorization } from '@/auth/useAuthorization'
+import { Button } from '@/components/ui/button'
 import { CompanyResourcesDocuments } from '@/components/documents/CompanyResourcesDocuments'
 import { DocumentCategoryList } from '@/components/documents/DocumentCategoryList'
 import { DocumentFilters } from '@/components/documents/DocumentFilters'
@@ -12,6 +15,9 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { useDocumentBrowser } from '@/hooks/useDocumentBrowser'
 
 export default function DocumentsPage() {
+  const { hasAnyPermission } = useAuthorization()
+  const canCreate = hasAnyPermission(['documents.manage', 'documents.hr-manage', 'documents.it-manage'])
+  const location = useLocation()
   const browser = useDocumentBrowser()
   const showResults = browser.hasFilters || browser.showAll
 
@@ -21,7 +27,9 @@ export default function DocumentsPage() {
         title="Documents & Resources"
         description="Access company policies, forms, manuals, templates, and other employee resources."
         breadcrumbs={[{ label: 'Documents' }]}
+        actions={canCreate && <Button asChild><Link to="/documents/create"><Plus aria-hidden="true" />Create Documents</Link></Button>}
       />
+      {canCreate && (location.state as { saved?: boolean } | null)?.saved && <p role="status" className="mt-6 border border-emerald-700/40 bg-emerald-50 p-3 text-sm text-emerald-900">Document record saved. Published records appear for employees with access.</p>}
       <SampleNotice className="mt-6" />
 
       <div className="mt-6 space-y-4 border bg-white p-4 sm:p-5">

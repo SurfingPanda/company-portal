@@ -31,7 +31,7 @@ php artisan test                # SQLite in-memory, no MySQL needed
 ```
 
 Demo seeders are **development only**: `DatabaseSeeder` refuses to create demo users or sample content when
-`APP_ENV=production`. Demo accounts mirror the React mock accounts (`EMP-0001` to `EMP-0005`, one per role, password in
+`APP_ENV=production`. Demo accounts mirror the React mock accounts (`0001` to `0005`, one per role, password in
 `AUTHENTICATION.md`). All seeded content is fictional, labelled "Sample"/"SAMPLE / DEMO", and flagged `is_sample`.
 
 ## Tables

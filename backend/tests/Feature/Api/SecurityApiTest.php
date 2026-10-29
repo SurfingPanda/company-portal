@@ -103,7 +103,7 @@ class SecurityApiTest extends ApiTestCase
     {
         $me = $this->signIn();
         $other = $this->makeUser();
-        $spoof = ['user_id' => $other->id, 'created_by' => $other->id, 'employee_id' => 'EMP-999', 'role' => 'admin', 'roles' => ['admin'], 'status' => 'Approved', 'is_sample' => false];
+        $spoof = ['user_id' => $other->id, 'created_by' => $other->id, 'employee_id' => '0999', 'role' => 'admin', 'roles' => ['admin'], 'status' => 'Approved', 'is_sample' => false];
         $type = RequestType::factory()->create();
         $job = RecruitmentJob::factory()->create();
 
@@ -124,7 +124,7 @@ class SecurityApiTest extends ApiTestCase
         $this->assertNull($other->preferences);
         $fresh = $me->fresh();
         $this->assertSame(['employee'], $fresh->roleNames());
-        $this->assertNotSame('EMP-999', $fresh->employee_id);
+        $this->assertNotSame('0999', $fresh->employee_id);
         $this->assertTrue($fresh->is_sample, 'sample flags cannot be changed from the API');
     }
 
@@ -273,22 +273,22 @@ class SecurityApiTest extends ApiTestCase
     public function test_failed_sign_ins_are_logged_without_passwords_or_raw_identifiers(): void
     {
         Log::spy();
-        $this->makeUser('employee', ['employee_id' => 'EMP-8801']);
+        $this->makeUser('employee', ['employee_id' => '8801']);
 
-        $this->postJson('/api/auth/login', ['identifier' => 'EMP-8801', 'password' => 'SuperSecret-Typed-1'])->assertStatus(401);
+        $this->postJson('/api/auth/login', ['identifier' => '8801', 'password' => 'SuperSecret-Typed-1'])->assertStatus(401);
 
         Log::shouldHaveReceived('warning')->withArgs(function (string $message, array $context = []) {
             $flat = json_encode($context);
 
-            return $message === 'Sign-in failed' && ! str_contains($flat, 'SuperSecret') && ! str_contains($flat, 'EMP-8801') && isset($context['identifier_hash']);
+            return $message === 'Sign-in failed' && ! str_contains($flat, 'SuperSecret') && ! str_contains($flat, '8801') && isset($context['identifier_hash']);
         })->once();
     }
 
     public function test_login_logout_and_actions_are_recorded_without_sensitive_payloads(): void
     {
-        $user = $this->makeUser('employee', ['employee_id' => 'EMP-8802']);
+        $user = $this->makeUser('employee', ['employee_id' => '8802']);
 
-        $this->postJson('/api/auth/login', ['identifier' => 'EMP-8802', 'password' => 'DemoOnly123!'])->assertOk();
+        $this->postJson('/api/auth/login', ['identifier' => '8802', 'password' => 'DemoOnly123!'])->assertOk();
         $this->postJson('/api/auth/logout')->assertNoContent();
 
         $types = ActivityLog::where('user_id', $user->id)->pluck('activity_type')->all();
@@ -345,23 +345,23 @@ class SecurityApiTest extends ApiTestCase
 
     public function test_login_throttling_is_per_account_and_address_and_does_not_lock_other_employees(): void
     {
-        $this->makeUser('employee', ['employee_id' => 'EMP-8810']);
-        $this->makeUser('employee', ['employee_id' => 'EMP-8811']);
+        $this->makeUser('employee', ['employee_id' => '8810']);
+        $this->makeUser('employee', ['employee_id' => '8811']);
 
         foreach (range(1, 5) as $i) {
-            $this->postJson('/api/auth/login', ['identifier' => 'EMP-8810', 'password' => 'wrong'])->assertStatus(401);
+            $this->postJson('/api/auth/login', ['identifier' => '8810', 'password' => 'wrong'])->assertStatus(401);
         }
-        $this->postJson('/api/auth/login', ['identifier' => 'EMP-8810', 'password' => 'DemoOnly123!'])->assertStatus(429);
-        $this->postJson('/api/auth/login', ['identifier' => 'EMP-8811', 'password' => 'DemoOnly123!'])->assertOk();
+        $this->postJson('/api/auth/login', ['identifier' => '8810', 'password' => 'DemoOnly123!'])->assertStatus(429);
+        $this->postJson('/api/auth/login', ['identifier' => '8811', 'password' => 'DemoOnly123!'])->assertOk();
     }
 
     // --- Database constraints ----------------------------------------------------------------------------------------------
 
     public function test_uniqueness_is_enforced_by_the_database_not_just_by_code(): void
     {
-        $this->makeUser('employee', ['employee_id' => 'EMP-8820', 'email' => 'dup@eljin.example']);
+        $this->makeUser('employee', ['employee_id' => '8820', 'email' => 'dup@eljin.example']);
 
-        foreach ([['employee_id' => 'EMP-8820', 'email' => 'other@eljin.example'], ['employee_id' => 'EMP-8821', 'email' => 'dup@eljin.example']] as $attributes) {
+        foreach ([['employee_id' => '8820', 'email' => 'other@eljin.example'], ['employee_id' => '8821', 'email' => 'dup@eljin.example']] as $attributes) {
             try {
                 User::factory()->create($attributes);
                 $this->fail('duplicate user was accepted');
