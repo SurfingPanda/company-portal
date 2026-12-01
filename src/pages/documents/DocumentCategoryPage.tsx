@@ -1,7 +1,6 @@
 import { DocumentFilters } from '@/components/documents/DocumentFilters'
 import { DocumentResults } from '@/components/documents/DocumentResults'
 import { DocumentSearch } from '@/components/documents/DocumentSearch'
-import { SampleNotice } from '@/components/documents/SampleNotice'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { getCategoryInfo } from '@/data/documentCategories'
@@ -20,7 +19,6 @@ export default function DocumentCategoryPage({ category }: { category: DocumentC
         description={info?.description}
         breadcrumbs={[{ label: 'Documents', href: '/documents' }, { label: info?.label ?? category }]}
       />
-      <SampleNotice className="mt-6" />
 
       <div className="mt-6 space-y-4 border bg-white p-4 sm:p-5">
         <DocumentSearch value={browser.searchInput} onChange={browser.setSearchInput} />

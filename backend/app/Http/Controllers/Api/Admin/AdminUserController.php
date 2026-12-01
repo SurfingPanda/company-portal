@@ -6,8 +6,13 @@ use App\Authorization\RolePermissions;
 use App\Enums\RoleName;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Api\ApiController;
+use App\Http\Requests\Admin\StoreUserRequest;
+use App\Http\Requests\Admin\UpdateUserRequest;
+use App\Http\Resources\Admin\AdminUserResource;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\Audit;
+use App\Services\PasswordLinks;
 use App\Services\UserAdminService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -27,13 +32,13 @@ class AdminUserController extends ApiController
     public function __construct(private readonly UserAdminService $users) {}
 
     /** Email the user a fresh activation (pending) or password reset (active) link. Disabled accounts get none. */
-    public function sendPasswordLink(Request $request, User $user, \App\Services\PasswordLinks $links): JsonResponse
+    public function sendPasswordLink(Request $request, User $user, PasswordLinks $links): JsonResponse
     {
         abort_unless(in_array($user->status, [UserStatus::Pending, UserStatus::Active], true), 409);
         if (! $links->send($user)) {
             return response()->json(['message' => 'The email could not be sent. Check the mail settings and try again.', 'errors' => (object) []], 502);
         }
-        \App\Services\Audit::record($request->user(), 'USER_PASSWORD_LINK_SENT', 'users', $user, $user->employee_id, 'success', ['purpose' => $user->status === UserStatus::Pending ? 'activation' : 'reset']);
+        Audit::record($request->user(), 'USER_PASSWORD_LINK_SENT', 'users', $user, $user->employee_id, 'success', ['purpose' => $user->status === UserStatus::Pending ? 'activation' : 'reset']);
 
         return response()->json(['message' => 'Email sent to '.$user->email.'.']);
     }
@@ -45,58 +50,58 @@ class AdminUserController extends ApiController
             'role' => ['sometimes', Rule::enum(RoleName::class)],
         ], array_keys(self::SORTS));
 
-        $query = User::query()->with('roles', 'profile')
+        $query = User::query()->with('roles', 'profile', 'directoryEntry')
             ->when($input['status'] ?? null, fn (Builder $q, $v) => $q->where('status', $v))
             ->when($input['role'] ?? null, fn (Builder $q, $v) => $q->whereHas('roles', fn (Builder $r) => $r->where('name', $v)))
             ->when($input['from'] ?? null, fn (Builder $q, $v) => $q->whereDate('created_at', '>=', $v))
             ->when($input['to'] ?? null, fn (Builder $q, $v) => $q->whereDate('created_at', '<=', $v));
         $this->searched($query, $input['search'] ?? null, ['employee_id', 'email']);
 
-        return $this->paginated($this->sorted($query, $request, self::SORTS, 'created_at'), $request, \App\Http\Resources\Admin\AdminUserResource::class);
+        return $this->paginated($this->sorted($query, $request, self::SORTS, 'created_at'), $request, AdminUserResource::class);
     }
 
-    public function show(int $user): \App\Http\Resources\Admin\AdminUserResource
+    public function show(int $user): AdminUserResource
     {
-        $model = User::query()->with('roles', 'profile')->findOrFail($user);
+        $model = User::query()->with('roles', 'profile', 'directoryEntry')->findOrFail($user);
 
-        return (new \App\Http\Resources\Admin\AdminUserResource($model))->withDetails($this->history($model));
+        return (new AdminUserResource($model))->withDetails($this->history($model));
     }
 
-    public function store(\App\Http\Requests\Admin\StoreUserRequest $request): JsonResponse
+    public function store(StoreUserRequest $request): JsonResponse
     {
         $user = $this->users->create($request->user(), $request->validated());
 
-        return $this->created(new \App\Http\Resources\Admin\AdminUserResource($user));
+        return $this->created(new AdminUserResource($user));
     }
 
     /** Portal email only. Status and roles have their own endpoints so each change is validated and audited separately. */
-    public function update(\App\Http\Requests\Admin\UpdateUserRequest $request, int $user): \App\Http\Resources\Admin\AdminUserResource
+    public function update(UpdateUserRequest $request, int $user): AdminUserResource
     {
         $target = User::query()->findOrFail($user);
 
-        return new \App\Http\Resources\Admin\AdminUserResource($this->users->updateEmail($request->user(), $target, $request->validated()));
+        return new AdminUserResource($this->users->updateEmail($request->user(), $target, $request->validated()));
     }
 
-    public function status(Request $request, int $user): \App\Http\Resources\Admin\AdminUserResource
+    public function status(Request $request, int $user): AdminUserResource
     {
         $data = $request->validate(['status' => ['required', Rule::enum(UserStatus::class)]]);
         $target = User::query()->findOrFail($user);
 
-        return new \App\Http\Resources\Admin\AdminUserResource($this->users->setStatus($request->user(), $target, UserStatus::from($data['status'])));
+        return new AdminUserResource($this->users->setStatus($request->user(), $target, UserStatus::from($data['status'])));
     }
 
-    public function addRole(Request $request, int $user): \App\Http\Resources\Admin\AdminUserResource
+    public function addRole(Request $request, int $user): AdminUserResource
     {
         $data = $request->validate(['role' => ['required', Rule::enum(RoleName::class)]]);
 
-        return new \App\Http\Resources\Admin\AdminUserResource($this->users->addRole($request->user(), User::query()->findOrFail($user), $data['role']));
+        return new AdminUserResource($this->users->addRole($request->user(), User::query()->findOrFail($user), $data['role']));
     }
 
-    public function removeRole(Request $request, int $user, string $role): \App\Http\Resources\Admin\AdminUserResource
+    public function removeRole(Request $request, int $user, string $role): AdminUserResource
     {
         validator(['role' => $role], ['role' => [Rule::enum(RoleName::class)]])->validate();
 
-        return new \App\Http\Resources\Admin\AdminUserResource($this->users->removeRole($request->user(), User::query()->findOrFail($user), $role));
+        return new AdminUserResource($this->users->removeRole($request->user(), User::query()->findOrFail($user), $role));
     }
 
     /** The access screen: what the person's roles already give, what was granted on top, and every permission that can be granted. */

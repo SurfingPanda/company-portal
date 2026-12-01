@@ -35,6 +35,19 @@ export const saveSettings = (values: Record<string, string | null>) => api.put<S
 export const getUsers = (params: ListParams) => adminApi.list<AdminUser>('/api/admin/users', params)
 export const getUser = (id: string | number) => adminApi.get<AdminUser>(`/api/admin/users/${id}`)
 export const createUser = (body: { employee_id: string; email: string; role: string; status: AccountStatus }) => adminApi.create<AdminUser>('/api/admin/users', body)
+export interface EmployeeRegistrationInput {
+  employee_id: string; email: string; role: string; status: AccountStatus
+  directory_entry_id?: number
+  employee?: { display_name: string; job_title: string | null; department_id: number | null; location_id: number | null; phone: string | null; employment_type: string | null; date_joined: string | null; is_visible: boolean }
+}
+export interface RegistrationEmployeeRecord {
+  id: number; employee_id: string; display_name: string; company_email: string | null; job_title: string | null
+  department_id: number | null; department: string | null; location_id: number | null; location: string | null; phone: string | null
+  employment_type: string | null; employment_status: string; date_joined: string | null; is_visible: boolean; account_id: number | null
+}
+export const registerEmployee = (body: EmployeeRegistrationInput) => adminApi.create<AdminUser>('/api/admin/users/register', body)
+export const getRegistrationOptions = () => adminApi.get<{ departments: { id: number; name: string; code: string | null }[]; locations: { id: number; name: string }[] }>('/api/admin/users/registration-options')
+export const findRegistrationEmployee = (employeeId: string) => api.get<ApiResponse<RegistrationEmployeeRecord | null>>('/api/admin/users/employee-record', { employee_id: employeeId }).then((response) => response.data)
 export const updateUserEmail = (id: number, email: string) => adminApi.update<AdminUser>(`/api/admin/users/${id}`, { email })
 export const setUserStatus = (id: number, status: AccountStatus) => adminApi.patch<AdminUser>(`/api/admin/users/${id}/status`, { status })
 /** Emails the user an activation (pending) or password reset (active) link. */

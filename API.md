@@ -232,6 +232,10 @@ Document `description` supports the same rich-text envelope within its existing 
 
 Policy `body` supports the rich-text envelope within its existing 60,000-character limit. The policy reader preserves formatting and still accepts legacy plain text. Creation requires a title and body; summary, effective date, and confirmation deadline are optional. Department-specific policies require at least one selected department in the form. The first version is 1, and existing versioned acknowledgement behavior is unchanged.
 
+## Employee registration
+
+Employee registration uses `GET /api/admin/users/registration-options` for department/location choices, `GET /api/admin/users/employee-record?employee_id=0052` for a limited business-record lookup, and `POST /api/admin/users/register`. The POST accepts the existing `employee_id`, `email`, `role`, `status` account fields plus either `directory_entry_id` or an `employee` object containing `display_name`, optional `job_title`, `department_id`, `location_id`, `phone` (business number), `employment_type`, `date_joined`, and `is_visible`. Other employee-object keys are rejected. Account and directory writes are atomic; activation is attempted after commit. Linking requires matching employee ID/company email and an active employment record without a linked account. The response remains the normal admin user resource, whose display name can now come from the linked directory record.
+
 ## Frontend status after Phase 26
 
 - **Migrated to the adapter pattern:** authentication (`adapters/auth.api.ts` maps `UserResource`), notifications and activity (`adapters/notifications.api.ts`).

@@ -2,11 +2,14 @@
 
 namespace App\Services;
 
+use App\Authorization\RolePermissions;
 use App\Contracts\AccountActivation;
 use App\Enums\RoleName;
 use App\Enums\UserStatus;
+use App\Models\PasswordLink;
 use App\Models\Role;
 use App\Models\User;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -26,9 +29,9 @@ final class UserAdminService
     public function __construct(private readonly AccountActivation $activation) {}
 
     /** @param  array{employee_id: string, email: string, role: string, status: string}  $data */
-    public function create(User $actor, array $data): User
+    public function create(User $actor, array $data, ?Closure $afterCreate = null): User
     {
-        $user = DB::transaction(function () use ($actor, $data) {
+        $user = DB::transaction(function () use ($actor, $data, $afterCreate) {
             $user = new User(['email' => strtolower($data['email'])]);
             // Mass-assignment safe: identity, status and password are set explicitly. The password is random and never shown
             // or stored anywhere else, so the account cannot be signed into until an activation step sets a real one.
@@ -39,6 +42,7 @@ final class UserAdminService
                 'is_sample' => false,
             ])->save();
             $user->roles()->sync([$this->role($data['role'])->getKey()]);
+            $afterCreate?->__invoke($user);
             Audit::record($actor, 'USER_CREATED', 'users', $user, $user->employee_id, 'success', ['status' => $data['status'], 'role' => $data['role']]);
 
             return $user;
@@ -67,7 +71,7 @@ final class UserAdminService
             $from = $target->status->value;
             $target->forceFill(['status' => UserStatus::Inactive->value, 'offboarded_from_status' => $from, 'remember_token' => null])->save();
             DB::table('sessions')->where('user_id', $target->getKey())->delete();
-            \App\Models\PasswordLink::query()->where('user_id', $target->getKey())->delete();
+            PasswordLink::query()->where('user_id', $target->getKey())->delete();
             Audit::record($actor, 'USER_OFFBOARDED', 'users', $target, $target->employee_id, 'success', ['status_from' => $from, 'via' => 'employment status']);
         });
 
@@ -168,7 +172,7 @@ final class UserAdminService
     {
         $this->assertNotSelf($actor, $target, 'permissions');
         $wanted = array_values(array_unique($permissions));
-        if (array_diff($wanted, \App\Authorization\RolePermissions::grantable()) !== []) {
+        if (array_diff($wanted, RolePermissions::grantable()) !== []) {
             $this->fail('permissions', 'One of the selected permissions cannot be granted to an individual.');
         }
         $current = $target->grantedPermissions()->pluck('permission')->all();

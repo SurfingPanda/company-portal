@@ -9,7 +9,6 @@ import { DocumentResults } from '@/components/documents/DocumentResults'
 import { DocumentSearch } from '@/components/documents/DocumentSearch'
 import { FrequentlyUsedDocuments } from '@/components/documents/FrequentlyUsedDocuments'
 import { RecentDocuments } from '@/components/documents/RecentDocuments'
-import { SampleNotice } from '@/components/documents/SampleNotice'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { useDocumentBrowser } from '@/hooks/useDocumentBrowser'
@@ -30,7 +29,6 @@ export default function DocumentsPage() {
         actions={canCreate && <Button asChild><Link to="/documents/create"><Plus aria-hidden="true" />Create Documents</Link></Button>}
       />
       {canCreate && (location.state as { saved?: boolean } | null)?.saved && <p role="status" className="mt-6 border border-emerald-700/40 bg-emerald-50 p-3 text-sm text-emerald-900">Document record saved. Published records appear for employees with access.</p>}
-      <SampleNotice className="mt-6" />
 
       <div className="mt-6 space-y-4 border bg-white p-4 sm:p-5">
         <DocumentSearch value={browser.searchInput} onChange={browser.setSearchInput} />

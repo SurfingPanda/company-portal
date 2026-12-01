@@ -19,6 +19,8 @@ The Leadership page exposes **Manage Leadership**, **Add Leader**, and per-profi
 
 Leadership profile forms now require choosing an employee from a searchable directory picker. It fills name, position, and department as read-only fields and retains `directory_entry_id`. The server copies those fields from the directory at save time, including when an existing linked profile is saved again. The picker includes only visible Active/On leave directory entries and returns business identity fields only; it requires company editing permission and does not grant HR directory administration. Employees missing a position must have their directory record completed first. Existing unlinked profiles remain readable and can be linked when next edited.
 
+**Employee registration:** `/user-administration/create` now groups portal identity, employee business information, optional work details, and account access/activation. The form submits `POST /api/admin/users/register`, which creates a directory record and linked account in one transaction, then sends the existing activation/password setup email after the transaction succeeds. Work facts remain on `directory_entries`; the login keeps only account fields. Entering an existing employee ID loads its business details and links the new login to that record without overwriting it. Existing logins and inactive employee records are refused. Directory visibility defaults off and requires the visibility permission. The endpoint requires both user management and HR directory management; the original account-only `POST /api/admin/users` contract is unchanged. No salary, bank, government ID, medical, or home-address fields are accepted in the employee payload.
+
 ## Account states (enforced by Laravel on sign-in and on every request)
 
 | Status | Meaning |
@@ -319,6 +321,10 @@ The dashboard's **Celebrations** section lists birthdays and work anniversaries 
 
 # Email notifications and the daily summary
 
+New announcements and policies automatically email **all active and pending accounts**, independently of optional email/category preferences. Suspended/inactive accounts and reserved sample addresses are excluded. Announcements send when they become visible (including scheduled publication); drafts, expired/sample announcements, and routine edits do not send. Each published policy version sends once. Policy audience restrictions remain enforced: people outside the audience receive a general publication notice with no restricted title or text.
+
+Publication email uses a database outbox (`publication_mailings`, `publication_email_deliveries`), populated on publication and recovered by the sender. Run `php artisan portal:send-publication-emails` to process up to 100 deliveries (`--limit=1000` maximum), or `php artisan portal:send-publication-emails --watch` for a dedicated local sender checking every 30 seconds. The Laravel scheduler runs the command every minute in production. SMTP failures are logged by delivery ID and retried with increasing delays up to an hour. Each recipient gets a separate email; recipient lists are never exposed. Installing the migration records existing publications as historical, preventing a backlog email blast. Future scheduled announcements remain eligible.
+
 Every portal notification can also reach people by email, at their account email, depending on what each person chose
 (Account Settings → Notification Preferences → **Email**; stored as `portal_preferences.email_mode`):
 
@@ -327,13 +333,13 @@ Every portal notification can also reach people by email, at their account email
   means no email, and never more than one a day. Sent by `php artisan portal:send-digests` (options `--user=EMP-ID`, `--force`,
   `--dry-run`), which the scheduler runs daily.
 - **Instantly**: one email per notification, as it is created. In a web request the email is sent after the response, so nobody waits for
-  the mail server. Choose this only if you can live with volume: announcements and policy publications reach everyone.
-- **No email**.
+  the mail server. Policy publication notices use the separate outbox, avoiding an additional instant notification email.
+- **No optional email**. Mandatory publication notices still arrive.
 
 The category switches (Announcements, HR, IT, Requests, Events, Documents) apply to email too: a category switched off creates no
 notification and so no email. System notices always arrive. A person can use **Email me a sample** (5 an hour) to see the summary.
 
-**The scheduler must be running** for the daily summary: `php artisan schedule:work` while developing, or one cron entry on the
+**The scheduler must be running** for publication emails and the daily summary: `php artisan schedule:work` while developing, or one cron entry on the
 server, `* * * * * cd /path/to/backend && php artisan schedule:run`. Instant emails need nothing extra.
 
 Safeguards: accounts that are not active, and addresses that can never receive mail (example.com, `*.example`, `*.test`,

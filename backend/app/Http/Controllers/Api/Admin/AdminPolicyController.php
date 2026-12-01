@@ -10,6 +10,7 @@ use App\Models\Policy;
 use App\Models\PolicyAcknowledgement;
 use App\Services\Audit;
 use App\Services\PortalEvents;
+use App\Services\PublicationEmails;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -226,8 +227,9 @@ class AdminPolicyController extends AdminCrudController
 
     private function notifyAudience(Policy $policy, string $title, string $message): void
     {
+        app(PublicationEmails::class)->capture($policy);
         foreach ($policy->requiredUsers()->with('preferences')->get() as $user) {
-            PortalEvents::notify($user, NotificationType::Hr, $title, $message, '/policies/'.$policy->id);
+            PortalEvents::notify($user, NotificationType::Hr, $title, $message, '/policies/'.$policy->id, email: false);
         }
     }
 }

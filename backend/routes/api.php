@@ -233,6 +233,9 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
             ->middleware('permission:admin.access,reports.view,policies.manage,hr.manage,hr.directory.view,hr.directory.manage,hr.departments.manage,hr.approvals.manage,hr.company.manage,users.manage,requests.manage,requests.hr-review,requests.team-review,requests.it-review,helpdesk.manage,announcements.manage,announcements.hr-manage,calendar.manage,documents.manage,documents.hr-manage,documents.it-manage,recruitment.manage,benefits.manage,resources.manage,resources.it-manage,forms.manage');
 
         Route::middleware('permission:users.manage')->group(function () {
+            Route::get('users/registration-options', [\App\Http\Controllers\Api\Admin\EmployeeRegistrationController::class, 'options']);
+            Route::get('users/employee-record', [\App\Http\Controllers\Api\Admin\EmployeeRegistrationController::class, 'employee']);
+            Route::post('users/register', [\App\Http\Controllers\Api\Admin\EmployeeRegistrationController::class, 'store'])->middleware('throttle:writes');
             Route::get('users', [AdminUserController::class, 'index']);
             Route::post('users', [AdminUserController::class, 'store'])->middleware('throttle:writes');
             Route::get('users/{user}', [AdminUserController::class, 'show'])->whereNumber('user');

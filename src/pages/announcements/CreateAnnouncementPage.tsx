@@ -112,6 +112,7 @@ export default function CreateAnnouncementPage() {
                 </div>
                 <div className="space-y-3 border-t bg-muted/25 p-5 sm:p-6">
                   <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">{status === 'draft' ? <FileText className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> : scheduled ? <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> : <Send className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}<span>{status === 'draft' ? 'Drafts are hidden from employees until published.' : scheduled ? 'Employees will see this update from the selected publication date.' : 'This announcement will be visible to employees immediately.'}</span></p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">All registered employees receive an email when this announcement goes live. Saving a draft does not send an email.</p>
                   <Button type="submit" disabled={save.submitting} className="min-h-11 w-full">{status === 'draft' ? <FileText aria-hidden="true" /> : scheduled ? <CalendarClock aria-hidden="true" /> : <Send aria-hidden="true" />}{save.submitting ? 'Saving...' : actionLabel}</Button>
                   <Button asChild variant="outline" className="min-h-10 w-full bg-white"><Link to="/announcements">Cancel</Link></Button>
                 </div>

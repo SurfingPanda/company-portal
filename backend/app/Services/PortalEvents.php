@@ -35,7 +35,7 @@ final class PortalEvents
         ]);
     }
 
-    public static function notify(User $user, NotificationType $type, string $title, string $message, ?string $link = null): ?PortalNotification
+    public static function notify(User $user, NotificationType $type, string $title, string $message, ?string $link = null, bool $email = true): ?PortalNotification
     {
         $column = self::PREFERENCE[$type->value] ?? null;
         if ($column !== null && $user->preferences?->{$column} === false) {
@@ -49,7 +49,9 @@ final class PortalEvents
             'message' => $message,
             'link' => $link,
         ]);
-        EmailNotifier::instant($user, $notification);
+        if ($email) {
+            EmailNotifier::instant($user, $notification);
+        }
 
         return $notification;
     }

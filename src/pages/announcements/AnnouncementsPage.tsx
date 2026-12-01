@@ -6,7 +6,7 @@ import { DirectoryPagination } from '@/components/directory/DirectoryPagination'
 import { AnnouncementFilters } from '@/components/announcements/AnnouncementFilters'
 import { AnnouncementList } from '@/components/announcements/AnnouncementList'
 import { AnnouncementSearch } from '@/components/announcements/AnnouncementSearch'
-import { AnnouncementEmptyState, AnnouncementErrorState, AnnouncementLoadingState, SampleAnnouncementsNotice } from '@/components/announcements/AnnouncementStates'
+import { AnnouncementEmptyState, AnnouncementErrorState, AnnouncementLoadingState } from '@/components/announcements/AnnouncementStates'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { useAnnouncementBrowser } from '@/hooks/useAnnouncementBrowser'
@@ -52,7 +52,6 @@ export default function AnnouncementsPage() {
         actions={canCreate && <Button asChild><Link to="/announcements/create"><Plus aria-hidden="true" />Create Announcement</Link></Button>}
       />
       {canCreate && (location.state as { saved?: boolean } | null)?.saved && <p role="status" className="mt-6 border border-emerald-700/40 bg-emerald-50 p-3 text-sm text-emerald-900">Announcement saved. Published announcements are visible to employees during their publication dates.</p>}
-      <SampleAnnouncementsNotice className="mt-6" />
 
       <div className="mt-6 space-y-4 border bg-white p-4 sm:p-5">
         <AnnouncementSearch value={browser.searchInput} onChange={browser.setSearchInput} />

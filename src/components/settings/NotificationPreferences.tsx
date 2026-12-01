@@ -57,15 +57,18 @@ export function NotificationPreferences() {
         <PreferenceChoice<EmailMode>
           name="email-mode"
           legend="Email"
-          description="Also get these notifications by email, at your company email address."
+          description="Choose how optional portal notifications reach your company email address."
           value={preferences.emailMode}
           options={[
             { value: 'daily', label: 'Daily summary', hint: 'one email each morning' },
             { value: 'instant', label: 'Instantly', hint: 'an email for each one' },
-            { value: 'off', label: 'No email' },
+            { value: 'off', label: 'No optional email' },
           ]}
           onChange={(emailMode) => update((p) => ({ ...p, emailMode }))}
         />
+        <p className="mt-2 text-xs text-muted-foreground">
+          New announcements and policies are emailed automatically to all registered employees, regardless of these preferences.
+        </p>
         <p className="mt-2 text-xs text-muted-foreground">
           The daily summary arrives at 7:30 am and only when there is something to tell you: policies to read, requests waiting for your review, new notifications, and today&apos;s celebrations.
         </p>

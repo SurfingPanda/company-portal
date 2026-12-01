@@ -9,9 +9,11 @@ use App\Http\Requests\StoreAnnouncementRequest;
 use App\Http\Resources\AnnouncementResource;
 use App\Models\Announcement;
 use App\Services\Audit;
+use App\Services\PublicationEmails;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -24,7 +26,7 @@ class AnnouncementController extends ApiController
 {
     private const SORTS = ['published_at' => 'published_at', 'title' => 'title', 'priority' => 'priority'];
 
-    public function index(Request $request): \Illuminate\Http\Resources\Json\AnonymousResourceCollection
+    public function index(Request $request): AnonymousResourceCollection
     {
         $input = $this->listInput($request, [
             'category' => ['sometimes', Rule::enum(AnnouncementCategory::class)],
@@ -60,6 +62,7 @@ class AnnouncementController extends ApiController
         $announcement->published_at = $announcement->status === ContentStatus::Published ? ($request->date('published_at') ?? now()) : $request->date('published_at');
         $announcement->author_user_id = $request->user()->getKey();
         $announcement->save();
+        app(PublicationEmails::class)->capture($announcement);
         Audit::record($request->user(), $announcement->status === ContentStatus::Published ? 'ANNOUNCEMENT_PUBLISHED' : 'ANNOUNCEMENT_CREATED', 'announcements', $announcement, $announcement->title);
 
         return $this->created(new AnnouncementResource($announcement->refresh()));
@@ -79,6 +82,7 @@ class AnnouncementController extends ApiController
             $model->published_at = now();
         }
         $model->save();
+        app(PublicationEmails::class)->capture($model);
         Audit::record($request->user(), (! $wasPublished && $model->status === ContentStatus::Published) ? 'ANNOUNCEMENT_PUBLISHED' : 'ANNOUNCEMENT_UPDATED', 'announcements', $model, $model->title, 'success', ['status' => $model->status->value]);
 
         return new AnnouncementResource($model);

@@ -5,7 +5,7 @@ import { AnnouncementCategoryBadge } from '@/components/announcements/Announceme
 import { AnnouncementMeta } from '@/components/announcements/AnnouncementMeta'
 import { AnnouncementPriority } from '@/components/announcements/AnnouncementPriority'
 import { AnnouncementRelatedResources } from '@/components/announcements/AnnouncementRelatedResources'
-import { AnnouncementErrorState, SampleAnnouncementsNotice } from '@/components/announcements/AnnouncementStates'
+import { AnnouncementErrorState } from '@/components/announcements/AnnouncementStates'
 import { ContentBlocks } from '@/components/common/ContentBlocks'
 import { PlaceholderTag } from '@/components/company/ContentStatus'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
@@ -133,7 +133,6 @@ export default function AnnouncementDetailPage() {
   return (
     <PageContainer className="pb-16 pt-8">
       <Breadcrumbs items={trail} />
-      {data && <SampleAnnouncementsNotice className="mb-6" />}
       {content}
     </PageContainer>
   )

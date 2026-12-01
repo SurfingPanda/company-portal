@@ -2,15 +2,16 @@
 
 namespace App\Http\Resources\Admin;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
 
 /**
  * A portal account as administrators see it. Only portal facts: no password, no hash, no remember token, no HR data
- * (name, department, title…). `display_name` is the employee's own preferred name, or built from the email.
+ * (department, title…). `display_name` prefers the employee's preferred name, linked business name, then email-derived name.
  *
- * @mixin \App\Models\User
+ * @mixin User
  */
 class AdminUserResource extends JsonResource
 {
@@ -31,7 +32,7 @@ class AdminUserResource extends JsonResource
             'id' => $this->id,
             'employee_id' => $this->employee_id,
             'email' => $this->email,
-            'display_name' => $this->profile?->preferred_name ?: Str::of(Str::before($this->email, '@'))->replaceMatches('/[._\-]+/', ' ')->title()->toString(),
+            'display_name' => $this->profile?->preferred_name ?: $this->directoryEntry?->display_name ?: Str::of(Str::before($this->email, '@'))->replaceMatches('/[._\-]+/', ' ')->title()->toString(),
             'status' => $this->status->value,
             'roles' => $this->roles->pluck('name')->values(),
             'last_login_at' => $this->last_login_at?->toIso8601String(),

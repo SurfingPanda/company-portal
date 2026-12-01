@@ -25,6 +25,13 @@ export function EmployeeProfileHeader({ employee }: { employee: Employee }) {
     }
   }
 
+  const openEmail = (provider: 'gmail' | 'outlook') => {
+    const url = new URL(provider === 'gmail' ? 'https://mail.google.com/mail/' : 'https://outlook.office.com/mail/deeplink/compose')
+    url.searchParams.set('to', employee.email)
+    if (provider === 'gmail') url.searchParams.set('view', 'cm')
+    window.open(url.toString(), '_blank', 'noopener,noreferrer')
+  }
+
   return (
     <section aria-labelledby="employee-name" className="border border-t-2 border-border border-t-primary bg-white p-5 sm:p-6">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -38,11 +45,14 @@ export function EmployeeProfileHeader({ employee }: { employee: Employee }) {
           {employee.status === 'on-leave' && <StatusBadge status={employee.status} className="mt-2" />}
         </div>
         <div className="flex flex-wrap gap-2 sm:justify-end">
-          <Button asChild>
-            <a href={`mailto:${employee.email}`}>
+          <div className="flex gap-2">
+            <Button onClick={() => openEmail('gmail')}>
               <Mail aria-hidden="true" /> Send Email
-            </a>
-          </Button>
+            </Button>
+            <Button variant="outline" className="bg-white" onClick={() => openEmail('outlook')}>
+              Outlook
+            </Button>
+          </div>
           <Button variant="outline" className="bg-white" onClick={copyEmail}>
             {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
             {copied ? 'Copied' : 'Copy Email'}
